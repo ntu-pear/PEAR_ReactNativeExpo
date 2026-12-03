@@ -121,6 +121,7 @@ function ListRow({
   onPress,
   testID,
   actionLabel,
+  children,
 }) {
   const chip = {
     bg: badgeBg || colors.grey_lightest,
@@ -152,6 +153,7 @@ function ListRow({
               {subtitle}
             </Text>
           )}
+          {children}
         </Box>
         {!!actionLabel && (
           <Text color={colors.black} fontWeight="700" mr={3}>
@@ -176,6 +178,34 @@ function ListRow({
     <TouchableOpacity testID={testID} onPress={onPress} activeOpacity={0.85}>
       {row}
     </TouchableOpacity>
+  );
+}
+
+// Small grey label followed by its value, used under a row title instead of
+// "a | b" text.
+function MetaLine({ label, children }) {
+  return (
+    <View style={styles.metaLine}>
+      <Text
+        fontSize="xs"
+        fontWeight="600"
+        color={MEDIUM}
+        style={styles.metaLabel}
+      >
+        {label}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+function Pill({ label, chip }) {
+  return (
+    <Box px={2} py={0.5} borderRadius={999} bg={chip.bg}>
+      <Text fontSize="xs" fontWeight="700" color={chip.fg}>
+        {label}
+      </Text>
+    </Box>
   );
 }
 
@@ -439,23 +469,37 @@ function PatientActivityOverviewScreen(props) {
           }
         />
       ) : (
-        orderedPreferences.map((item) => (
-          <ListRow
-            key={`pref-${
-              item.centreActivityPreferenceID ||
-              item.CentreActivityPreferenceID ||
-              item.centreActivityID
-            }`}
-            title={item.activityTitle}
-            subtitle={`Preference: ${preferenceLabel(item.isLike)} | Doctor: ${
-              recommendationFor(item, recommendations)
-                ?.doctorRecommendationLabel || 'Not recorded'
-            }`}
-            badge={preferenceLabel(item.isLike)}
-            badgeBg={preferenceChip(item.isLike).bg}
-            badgeFg={preferenceChip(item.isLike).fg}
-          />
-        ))
+        orderedPreferences.map((item) => {
+          const recommendation = recommendationFor(item, recommendations);
+          return (
+            <ListRow
+              key={`pref-${
+                item.centreActivityPreferenceID ||
+                item.CentreActivityPreferenceID ||
+                item.centreActivityID
+              }`}
+              title={item.activityTitle}
+              badge={preferenceLabel(item.isLike)}
+              badgeBg={preferenceChip(item.isLike).bg}
+              badgeFg={preferenceChip(item.isLike).fg}
+            >
+              {recommendation?.doctorRecommendationLabel ? (
+                <MetaLine label="Doctor">
+                  <Pill
+                    label={recommendation.doctorRecommendationLabel}
+                    chip={recommendationChip(
+                      recommendation.doctorRecommendation,
+                    )}
+                  />
+                </MetaLine>
+              ) : (
+                <Text fontSize="xs" color={MEDIUM} mt={1}>
+                  No doctor recommendation
+                </Text>
+              )}
+            </ListRow>
+          );
+        })
       )}
 
       <SectionHeader
@@ -497,17 +541,7 @@ function PatientActivityOverviewScreen(props) {
           <ListRow
             key={`excl-${item.id}`}
             title={item.activityTitle}
-            subtitle={[
-              item.exclusionRemarks,
-              item.startDate
-                ? `From ${String(item.startDate).slice(0, 10)}`
-                : null,
-              item.endDate
-                ? `to ${String(item.endDate).slice(0, 10)}`
-                : 'ongoing',
-            ]
-              .filter(Boolean)
-              .join(' · ')}
+            subtitle={item.exclusionRemarks || undefined}
             badge={exclusionLifecycle(item)}
             badgeBg={
               statusChip(
@@ -528,7 +562,21 @@ function PatientActivityOverviewScreen(props) {
                   }
                 : undefined
             }
-          />
+          >
+            <MetaLine label="Period">
+              <Text fontSize="sm" color={colors.black_darker}>
+                {item.startDate
+                  ? `${String(item.startDate).slice(0, 10)} – ${
+                      item.endDate
+                        ? String(item.endDate).slice(0, 10)
+                        : 'ongoing'
+                    }`
+                  : item.endDate
+                  ? `Until ${String(item.endDate).slice(0, 10)}`
+                  : 'Ongoing'}
+              </Text>
+            </MetaLine>
+          </ListRow>
         ))
       )}
 
@@ -561,6 +609,15 @@ function PatientActivityOverviewScreen(props) {
 const styles = StyleSheet.create({
   activityRow: {
     minHeight: 64,
+  },
+  metaLine: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    marginTop: 6,
+  },
+  metaLabel: {
+    marginRight: 8,
   },
   preferenceSearch: {
     borderWidth: 1,

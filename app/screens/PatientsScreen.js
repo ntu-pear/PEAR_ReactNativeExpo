@@ -201,10 +201,16 @@ const rowStyles = StyleSheet.create({
 });
 
 // Links to the medication and preview screens, in the app's teal.
+// Compact action buttons that sit side by side in one wrapping row above the
+// patient list.
 const LINK_BUTTON = {
   bg: colors.green,
   _pressed: { bg: colors.green_lighter },
   _text: { color: colors.white, fontWeight: '600' },
+  size: 'sm',
+  borderRadius: 8,
+  mr: '2',
+  mt: '2',
 };
 
 function PatientsScreen({ navigation }) {
@@ -839,49 +845,46 @@ function PatientsScreen({ navigation }) {
             setSearchQuery={setSearchQuery}
           />
 
-          {['SUPERVISOR', 'CAREGIVER'].includes(
-            String(user?.roleName || user?.role || '').toUpperCase(),
-          ) && (
-            <Button
-              {...LINK_BUTTON}
-              mx="5"
-              mt="2"
-              testID="patients_today_medication"
-              onPress={() => navigation.navigate(routes.TODAY_MEDICATION)}
-            >
-              Today’s Medication
-            </Button>
-          )}
-          {String(user?.roleName || user?.role || '').toUpperCase() ===
-            'SUPERVISOR' && (
-            <>
+          <View style={styles.actionRow}>
+            {['SUPERVISOR', 'CAREGIVER'].includes(
+              String(user?.roleName || user?.role || '').toUpperCase(),
+            ) && (
               <Button
                 {...LINK_BUTTON}
-                testID="patients_adhoc_preview"
-                mx="5"
-                mt="2"
-                onPress={() =>
-                  navigation.navigate(routes.ACTIVITY_WIDE_ADHOC_PREVIEW)
-                }
+                testID="patients_today_medication"
+                onPress={() => navigation.navigate(routes.TODAY_MEDICATION)}
               >
-                Activity-wide Ad Hoc Preview
+                Today’s Medication
               </Button>
-              <Button
-                {...LINK_BUTTON}
-                mx="5"
-                mt="2"
-                onPress={() => navigation.navigate(routes.MANAGE_MEDICATION)}
-                testID="patients_manage_medication"
-              >
-                Centre medication courses
-              </Button>
-            </>
-          )}
-          <FavouritesToggle
-            active={showFavOnly}
-            onPress={() => setShowFavOnly((v) => !v)}
-            testID="patients_favourites_toggle"
-          />
+            )}
+            {String(user?.roleName || user?.role || '').toUpperCase() ===
+              'SUPERVISOR' && (
+              <>
+                <Button
+                  {...LINK_BUTTON}
+                  testID="patients_adhoc_preview"
+                  onPress={() =>
+                    navigation.navigate(routes.ACTIVITY_WIDE_ADHOC_PREVIEW)
+                  }
+                >
+                  Activity-wide Ad Hoc Preview
+                </Button>
+                <Button
+                  {...LINK_BUTTON}
+                  onPress={() => navigation.navigate(routes.MANAGE_MEDICATION)}
+                  testID="patients_manage_medication"
+                >
+                  Centre medication courses
+                </Button>
+              </>
+            )}
+            <FavouritesToggle
+              compact
+              active={showFavOnly}
+              onPress={() => setShowFavOnly((v) => !v)}
+              testID="patients_favourites_toggle"
+            />
+          </View>
 
           <View style={styles.listWrapper}>
             <FlatList
@@ -955,6 +958,13 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.white,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingBottom: 6,
   },
   listWrapper: {
     flex: 1,

@@ -28,7 +28,10 @@ import typography from 'app/config/typography';
 import ConfigCard from './ConfigCard';
 import { useGetWeekDates } from 'app/hooks/useGetWeekDate';
 
-function ScheduleAccordion({}) {
+// compact: render the headers as plain list rows that match the Config
+// screen's link rows (same height, text size and pale teal fill). The default
+// look (large solid teal headers) is unchanged.
+function ScheduleAccordion({ compact = false }) {
   const { thisWeek, nextWeek, weekAfterNext } = useGetWeekDates();
   const [activeSections, setActiveSections] = useState([]);
   const [sections, setSections] = useState([]);
@@ -80,6 +83,18 @@ function ScheduleAccordion({}) {
   }, []);
 
   function renderHeader(section, _, isActive) {
+    if (compact) {
+      return (
+        <View style={styles.compactHeader}>
+          <Text style={styles.compactTitle}>{section.title}</Text>
+          <MaterialCommunityIcons
+            name={isActive ? 'chevron-up' : 'chevron-down'}
+            size={24}
+            color={colors.green}
+          />
+        </View>
+      );
+    }
     return (
       <View style={styles.accordHeader}>
         <Text style={styles.accordTitle}>{section.title}</Text>
@@ -106,7 +121,9 @@ function ScheduleAccordion({}) {
       renderHeader={renderHeader}
       renderContent={renderContent}
       onChange={(sections) => setActiveSections(sections)}
-      sectionContainerStyle={styles.accordContainer}
+      sectionContainerStyle={
+        compact ? styles.compactContainer : styles.accordContainer
+      }
     />
   );
 }
@@ -128,6 +145,25 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: colors.white,
     marginHorizontal: '2%',
+  },
+  compactContainer: {},
+  compactHeader: {
+    marginHorizontal: 16,
+    marginVertical: 6,
+    paddingHorizontal: 16,
+    minHeight: 56,
+    borderRadius: 8,
+    backgroundColor: colors.green_lightest,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  compactTitle: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '400',
+    color: colors.black,
+    flexShrink: 1,
   },
   accordBody: {
     fontFamily: typography.baseFontFamily,

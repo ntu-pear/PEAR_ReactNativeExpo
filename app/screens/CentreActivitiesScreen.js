@@ -22,6 +22,32 @@ import {
 import { centreDay } from 'app/utility/centreClock';
 import { activityMutationBlockReason } from 'app/utility/activityManagementPolicy';
 
+// "Monday 11:00,Tuesday 11:00" -> [{ day: 'Monday', time: '11:00' }, ...]
+const timeSlots = (value) =>
+  String(value || '')
+    .split(',')
+    .map((slot) => slot.trim())
+    .filter(Boolean)
+    .map((slot) => {
+      const space = slot.indexOf(' ');
+      return space > 0
+        ? { day: slot.slice(0, space), time: slot.slice(space + 1).trim() }
+        : { day: slot, time: '' };
+    });
+
+const availabilityDays = (row) => {
+  const days = weekDays.filter((_, i) => hasWeekday(row.days_of_week, i));
+  return days.length ? days : ['One date'];
+};
+
+function Chip({ label, tone = 'neutral' }) {
+  return (
+    <View style={[styles.attrChip, styles[`${tone}Chip`]]}>
+      <Text style={styles.attrChipText}>{label}</Text>
+    </View>
+  );
+}
+
 const kinds = {
   activity: 'Catalogue',
   centre: 'Centre activities',
@@ -163,6 +189,23 @@ export default function CentreActivitiesScreen() {
         )}: ${row.start_time?.slice(0, 5)}–${row.end_time?.slice(0, 5)} (#${
           row.id
         })`;
+  // Card title without the "(#id)" suffix; the id is shown separately.
+  const cardTitle = (row) => {
+    if (kind === 'activity') {
+      return row.title || 'Unnamed activity';
+    }
+    const centre =
+      kind === 'centre'
+        ? row
+        : state.data.centres.find(
+            (c) => String(c.id) === String(row.centre_activity_id),
+          ) || { id: row.centre_activity_id };
+    return (
+      state.data.activities.find(
+        (a) => String(a.id) === String(centre.activity_id),
+      )?.title || 'Unnamed activity'
+    );
+  };
   const rows = items.filter(
     (r) =>
       (includeDeleted || !r.is_deleted) &&
@@ -231,11 +274,33 @@ export default function CentreActivitiesScreen() {
       {state.data ? (
         <View>
           <Text style={styles.heading}>Configured centre hours</Text>
-          {state.data.hours.map((r) => (
-            <Text key={r.day} style={styles.detail}>
-              {r.day}: {r.open ? `${r.open}–${r.close}` : 'Closed'}
-            </Text>
-          ))}
+          <View style={styles.hoursCard}>
+            {[state.data.hours.slice(0, 4), state.data.hours.slice(4)].map(
+              (column, columnIndex) => (
+                <View
+                  key={columnIndex}
+                  style={[
+                    styles.hoursColumn,
+                    columnIndex === 1 && styles.hoursColumnRight,
+                  ]}
+                >
+                  {column.map((r) => (
+                    <View key={r.day} style={styles.hoursRow}>
+                      <Text style={styles.hoursDay}>{r.day}</Text>
+                      <Text
+                        style={[
+                          styles.hoursValue,
+                          !r.open && styles.hoursClosed,
+                        ]}
+                      >
+                        {r.open ? `${r.open}–${r.close}` : 'Closed'}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              ),
+            )}
+          </View>
         </View>
       ) : null}
       {state.pending ? (
@@ -344,44 +409,92 @@ export default function CentreActivitiesScreen() {
           </Text>
           {rows.slice(displayPage * 50, (displayPage + 1) * 50).map((row) => (
             <View key={String(row.id)} style={styles.card}>
-              <Text style={styles.name}>
-                {label(row)}
-                {row.is_deleted ? ' (deleted)' : ''}
-              </Text>
-              {kind !== 'activity' ? (
-                <Text style={styles.detail}>
-                  {row.start_date} to {row.end_date}
-                  {kind === 'centre'
-                    ? `; ${row.min_duration} minutes; ${
-                        row.is_compulsory ? 'Compulsory' : 'Optional'
-                      }; ${row.is_group ? 'Group' : 'Individual'}; ${
-                        row.is_fixed ? 'Fixed' : 'Flexible'
-                      }`
-                    : `; ${
-                        weekDays
-                          .filter((_, i) => hasWeekday(row.days_of_week, i))
-                          .join(', ') || 'One date'
-                      }`}
-                </Text>
+              <View style={styles.titleRow}>
+                <Text style={styles.name}>{cardTitle(row)}</Text>
+                <Text style={styles.idText}>#{row.id}</Text>
+                {row.is_deleted ? (
+                  <Chip label="Deleted" tone="deleted" />
+                ) : null}
+              </View>
+              {kind === 'activity' ? (
+                row.description ? (
+                  <Text style={styles.detail}>{row.description}</Text>
+                ) : null
               ) : (
-                <Text style={styles.detail}>{row.description || ''}</Text>
+                <>
+                  <View style={styles.chipRow}>
+                    {kind === 'centre' ? (
+                      <>
+                        {row.min_duration != null ? (
+                          <Chip label={`${row.min_duration} min`} tone="time" />
+                        ) : null}
+                        <Chip
+                          label={row.is_compulsory ? 'Compulsory' : 'Optional'}
+                          tone={row.is_compulsory ? 'strong' : 'neutral'}
+                        />
+                        <Chip label={row.is_group ? 'Group' : 'Individual'} />
+                        <Chip label={row.is_fixed ? 'Fixed' : 'Flexible'} />
+                      </>
+                    ) : (
+                      <>
+                        <Chip
+                          label={`${row.start_time?.slice(
+                            0,
+                            5,
+                          )}–${row.end_time?.slice(0, 5)}`}
+                          tone="time"
+                        />
+                        {availabilityDays(row).map((day) => (
+                          <Chip key={day} label={day} />
+                        ))}
+                      </>
+                    )}
+                  </View>
+                  {kind === 'availability' ? (
+                    <View style={styles.metaRow}>
+                      <Text style={styles.metaLabel}>Centre activity</Text>
+                      <Text style={styles.metaValue}>
+                        #{row.centre_activity_id}
+                      </Text>
+                    </View>
+                  ) : null}
+                  <View style={styles.metaRow}>
+                    <Text style={styles.metaLabel}>Active</Text>
+                    <Text style={styles.metaValue}>
+                      {row.start_date} – {row.end_date}
+                    </Text>
+                  </View>
+                </>
               )}
               {row.fixed_time_slots ? (
-                <Text style={styles.detail}>
-                  {String(row.fixed_time_slots).split(',').join(', ')}
-                </Text>
+                <View style={styles.metaRow}>
+                  <Text style={styles.metaLabel}>Fixed slots</Text>
+                  <View style={styles.slotWrap}>
+                    {timeSlots(row.fixed_time_slots).map((slot, index) => (
+                      <View
+                        key={`${slot.day}-${slot.time}-${index}`}
+                        style={styles.slotChip}
+                      >
+                        <Text style={styles.slotDay}>{slot.day}</Text>
+                        {slot.time ? (
+                          <Text style={styles.slotTime}>{slot.time}</Text>
+                        ) : null}
+                      </View>
+                    ))}
+                  </View>
+                </View>
               ) : null}
               {!row.is_deleted && !blockedReason ? (
-                <View style={styles.tabs}>
+                <View style={styles.cardActions}>
                   <TouchableOpacity
-                    style={styles.button}
+                    style={[styles.button, styles.compactButton]}
                     disabled={disabled}
                     onPress={() => open(row)}
                   >
                     <Text style={styles.buttonText}>Edit</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={styles.button}
+                    style={[styles.button, styles.compactButton]}
                     disabled={disabled}
                     onPress={() => {
                       editGeneration.current += 1;
@@ -452,20 +565,112 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     marginVertical: 8,
   },
-  name: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.black,
-    marginBottom: 4,
+  titleRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    marginBottom: 6,
   },
+  name: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: colors.black_darker,
+    marginRight: 8,
+  },
+  idText: { fontSize: 13, color: colors.grey, marginRight: 8 },
   detail: { color: colors.black, lineHeight: 21 },
-  meta: { color: colors.grey, marginVertical: 8 },
-  card: {
-    padding: 12,
-    marginVertical: 8,
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 2 },
+  attrChip: {
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    marginRight: 6,
+    marginBottom: 6,
+  },
+  attrChipText: { fontSize: 13, fontWeight: '600', color: colors.black_darker },
+  neutralChip: { backgroundColor: colors.grey_lightest },
+  strongChip: { backgroundColor: colors.green_lightest },
+  timeChip: {
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.green,
+  },
+  deletedChip: { backgroundColor: colors.pink_lightest },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginTop: 4,
+  },
+  metaLabel: {
+    width: 104,
+    fontSize: 13,
+    color: colors.grey,
+    paddingTop: 3,
+  },
+  metaValue: { flex: 1, fontSize: 14, color: colors.black, paddingTop: 2 },
+  slotWrap: { flex: 1, flexDirection: 'row', flexWrap: 'wrap' },
+  slotChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 6,
+    backgroundColor: colors.green_lightest,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    marginRight: 6,
+    marginBottom: 6,
+  },
+  slotDay: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.black_darker,
+    marginRight: 4,
+  },
+  slotTime: { fontSize: 13, color: colors.black_darker },
+  cardActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+    marginTop: 6,
+  },
+  compactButton: {
+    minHeight: 36,
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    marginRight: 0,
+    marginLeft: 8,
+  },
+  hoursCard: {
+    flexDirection: 'row',
     borderWidth: 1,
     borderColor: colors.grey_lighter,
     borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  hoursColumn: { flex: 1 },
+  hoursColumnRight: {
+    marginLeft: 12,
+    paddingLeft: 12,
+    borderLeftWidth: 1,
+    borderLeftColor: colors.grey_lightest,
+  },
+  hoursRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 4,
+  },
+  hoursDay: { fontSize: 14, color: colors.grey },
+  hoursValue: { fontSize: 14, fontWeight: '600', color: colors.black_darker },
+  hoursClosed: { fontWeight: '400', color: colors.grey, fontStyle: 'italic' },
+  meta: { color: colors.grey, marginVertical: 8 },
+  card: {
+    padding: 12,
+    marginVertical: 6,
+    borderWidth: 1,
+    borderColor: colors.grey_lighter,
+    borderRadius: 10,
+    backgroundColor: colors.white,
   },
   search: {
     padding: 12,

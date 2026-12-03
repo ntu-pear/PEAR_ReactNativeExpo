@@ -168,9 +168,39 @@ test.each(['CAREGIVER', 'DOCTOR', 'GUARDIAN', 'ADMIN'])(
 );
 test('configured Saturday hours and closed Sunday are visible; page is not hardcoded', async () => {
   await mount('SUPERVISOR');
-  expect(text()).toContain('Saturday: 09:00');
-  expect(text()).toContain('13:00');
-  expect(text()).toContain('Sunday: Closed');
+  expect(text()).toContain('Saturday 09:00–13:00');
+  expect(text()).toContain('Monday 09:00–17:00');
+  expect(text()).toContain('Sunday Closed');
+});
+test('centre activity card shows attribute chips and slot chips, not a semicolon line', async () => {
+  api.list.mockImplementation(async (kind) =>
+    kind === 'activity'
+      ? [{ id: 1, title: 'Vital Check AM', is_deleted: false }]
+      : kind === 'centre'
+      ? [
+          {
+            id: 3,
+            activity_id: 1,
+            start_date: '2025-07-28',
+            end_date: '2099-03-15',
+            min_duration: 60,
+            is_compulsory: true,
+            is_group: false,
+            is_fixed: true,
+            fixed_time_slots: 'Monday 11:00,Tuesday 11:00',
+            is_deleted: false,
+          },
+        ]
+      : [],
+  );
+  await mount('SUPERVISOR');
+  const shown = text();
+  expect(shown).toContain('Vital Check AM #3');
+  expect(shown).toContain('60 min Compulsory Individual Fixed');
+  expect(shown).toContain('Active 2025-07-28 – 2099-03-15');
+  expect(shown).toContain('Fixed slots Monday 11:00 Tuesday 11:00');
+  expect(shown).not.toContain(';');
+  expect(shown).not.toContain('(#3)');
 });
 test('blocked catalogue offers no editor, so no Save confirmation can be opened', async () => {
   await mount('SUPERVISOR');
