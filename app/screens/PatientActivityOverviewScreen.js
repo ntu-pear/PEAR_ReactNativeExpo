@@ -290,12 +290,16 @@ function PatientActivityOverviewScreen(props) {
         profileLineTwo={profileLines.line2}
         profilePicture={patientData.profilePicture}
         isPatient
+        isVertical={false}
+        size={72}
+        contentStyle={styles.profileContent}
+        textContainerStyle={styles.profileText}
         handleOnPress={() =>
           navigation.navigate(routes.PATIENT_PROFILE, { id: patientID })
         }
       />
 
-      <Text fontSize="md" color={colors.black} mt={2} mb={1}>
+      <Text fontSize="sm" color={MEDIUM} mt={1} mb={1}>
         Activity preferences, doctor recommendations and exclusions for this
         patient. Caregivers can update preferences. Supervisors can also add
         exclusions.
@@ -310,61 +314,73 @@ function PatientActivityOverviewScreen(props) {
         </Box>
       )}
 
-      {isSupervisor && (
-        <TouchableOpacity
-          style={styles.manageButton}
-          testID={`patient_adhoc_${patientID}`}
-          onPress={() =>
-            navigation.navigate(routes.PATIENT_ADHOC, {
-              patientID,
-              patientName:
-                patientData?.fullName ||
-                profileLines.line2 ||
-                profileLines.line1,
-            })
-          }
-        >
-          <Text color="white" fontWeight="700">
-            Current-week ad hoc changes
-          </Text>
-        </TouchableOpacity>
-      )}
+      <View style={styles.actionRow}>
+        {isSupervisor && (
+          <TouchableOpacity
+            style={styles.manageButton}
+            testID={`patient_adhoc_${patientID}`}
+            onPress={() =>
+              navigation.navigate(routes.PATIENT_ADHOC, {
+                patientID,
+                patientName:
+                  patientData?.fullName ||
+                  profileLines.line2 ||
+                  profileLines.line1,
+              })
+            }
+          >
+            <Text color="white" fontWeight="700" style={styles.buttonLabel}>
+              Current-week ad hoc changes
+            </Text>
+          </TouchableOpacity>
+        )}
 
-      {canManagePreferences && (
-        <TouchableOpacity
-          style={styles.manageButton}
-          onPress={() =>
-            navigation.navigate(routes.ACTIVITY_PREFERENCE, {
-              patientID,
-              patientId: patientID,
-              patientProfile: patientData,
-            })
-          }
-          testID={`activity_overview_manage_prefs_${patientID}`}
-        >
-          <MaterialCommunityIcons name="pencil" size={20} color="white" />
-          <Text color="white" fontWeight="700" ml={2}>
-            Manage Preferences
-          </Text>
-        </TouchableOpacity>
-      )}
+        {canManagePreferences && (
+          <TouchableOpacity
+            style={styles.manageButton}
+            onPress={() =>
+              navigation.navigate(routes.ACTIVITY_PREFERENCE, {
+                patientID,
+                patientId: patientID,
+                patientProfile: patientData,
+              })
+            }
+            testID={`activity_overview_manage_prefs_${patientID}`}
+          >
+            <MaterialCommunityIcons name="pencil" size={20} color="white" />
+            <Text
+              color="white"
+              fontWeight="700"
+              ml={2}
+              style={styles.buttonLabel}
+            >
+              Manage Preferences
+            </Text>
+          </TouchableOpacity>
+        )}
 
-      {isSupervisor && (
-        <TouchableOpacity
-          style={styles.manageButton}
-          onPress={() => {
-            setEditingExclusion(null);
-            setExclusionModalMode('add');
-            setShowExclusionModal(true);
-          }}
-          testID={`activity_overview_add_exclusion_${patientID}`}
-        >
-          <MaterialCommunityIcons name="plus" size={20} color="white" />
-          <Text color="white" fontWeight="700" ml={2}>
-            Add Exclusion
-          </Text>
-        </TouchableOpacity>
-      )}
+        {isSupervisor && (
+          <TouchableOpacity
+            style={styles.manageButton}
+            onPress={() => {
+              setEditingExclusion(null);
+              setExclusionModalMode('add');
+              setShowExclusionModal(true);
+            }}
+            testID={`activity_overview_add_exclusion_${patientID}`}
+          >
+            <MaterialCommunityIcons name="plus" size={20} color="white" />
+            <Text
+              color="white"
+              fontWeight="700"
+              ml={2}
+              style={styles.buttonLabel}
+            >
+              Add Exclusion
+            </Text>
+          </TouchableOpacity>
+        )}
+      </View>
 
       <SectionHeader title="Preferences" count={orderedPreferences.length} />
       <TextInput
@@ -559,7 +575,7 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: 20,
-    paddingTop: 12,
+    paddingTop: 8,
     paddingBottom: 32,
   },
   chipRow: {
@@ -577,16 +593,36 @@ const styles = StyleSheet.create({
     marginTop: 4,
     justifyContent: 'center',
   },
+  profileContent: {
+    paddingTop: 4,
+    paddingBottom: 8,
+  },
+  profileText: {
+    flex: 1,
+    marginLeft: 16,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginHorizontal: -6,
+    marginTop: 4,
+  },
   manageButton: {
-    marginTop: 12,
+    flexGrow: 1,
+    marginHorizontal: 6,
+    marginTop: 8,
     backgroundColor: colors.green,
     borderRadius: 12,
     minHeight: 48,
     paddingHorizontal: 16,
+    paddingVertical: 8,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    alignSelf: 'flex-start',
+  },
+  buttonLabel: {
+    flexShrink: 1,
+    textAlign: 'center',
   },
 });
 

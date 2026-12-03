@@ -26,6 +26,7 @@ function ProfileNameButton({
   startDate=null,
   wrapperStyle,
   textContainerStyle,
+  contentStyle,
 }) {
 
   // Reset error if profile picture uri changes
@@ -69,7 +70,7 @@ function ProfileNameButton({
   return (
     <View style={wrapperStyle} alignItems="center">
       <TouchableOpacity testID={testID} onPress={handleOnPress}>
-        <View style={containerStyle}>
+        <View style={[containerStyle, contentStyle]}>
           <Image
             style={customProfilePictureStyle}
             alt={isPatient === true ? 'patient_image' : 'user_image'}
