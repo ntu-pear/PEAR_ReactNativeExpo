@@ -6,7 +6,7 @@ import colors from 'app/config/redesign/colors';
 import { palette, type, radius, layout } from 'app/config/theme';
 
 // Redesign: radius 12, 52 high, UPPERCASE Inter Bold. Teal (color="green")
-// buttons get the 2px primaryEdge bottom edge from the design guide.
+// buttons get the 2px primaryEdge bottom edge.
 const EDGES = {
   green: palette.primaryEdge,
 };

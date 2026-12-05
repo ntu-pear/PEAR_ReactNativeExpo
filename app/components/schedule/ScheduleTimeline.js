@@ -1,4 +1,4 @@
-// Time-scaled Patient Schedules timeline (CLAUDE.md "Timeline").
+// Time-scaled Patient Schedules timeline.
 // - Sticky time ruler that follows the horizontal scroll.
 // - Patient column pinned on the left with an initials avatar.
 // - Blocks positioned by start/end time; back-to-back blocks of the same

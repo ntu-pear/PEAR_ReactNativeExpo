@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { palette, fonts, radius, shadow, layout } from 'app/config/theme';
 import Avatar from 'app/components/ui/Avatar';
 
-// Edit screen layout (design screen 20): a centred white card on the screen
+// Edit screen layout: a centred white card on the screen
 // background with a header (initials avatar, name, "Fields marked * are
 // required"), the form, and a footer with the actions bottom-right.
 export default function FormCard({

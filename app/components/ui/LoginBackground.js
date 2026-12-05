@@ -2,8 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
-// Login background from the design kit (design/assets/login-background.svg,
-// copied to app/assets/login-background.svg). Inlined as XML because the
+// Login background, drawn as SVG. Inlined as XML because the
 // project has no SVG transformer; scales like background-size: cover.
 const xml = `<svg xmlns="http://www.w3.org/2000/svg" width="955" height="1528" viewBox="0 0 955 1528" preserveAspectRatio="xMidYMid slice">
 <defs><clipPath id="c"><rect width="955" height="1528"/></clipPath></defs><g clip-path="url(#c)">

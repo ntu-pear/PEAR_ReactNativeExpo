@@ -1,4 +1,4 @@
-// Shared redesign components (see CLAUDE.md "Shared components").
+// Shared redesign components.
 export { default as TopBar, FeedbackIcon } from 'app/components/ui/TopBar';
 export { default as PrimaryButton } from 'app/components/ui/PrimaryButton';
 export {

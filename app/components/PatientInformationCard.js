@@ -21,7 +21,7 @@ const displayPhone = (value) => {
   return /^\d{8}$/.test(s) ? `${s.slice(0, 4)} ${s.slice(4)}` : s;
 };
 
-// Patient profile left panel (design screen 15): photo or initials, name,
+// Patient profile left panel: photo or initials, name,
 // gender and a details card (NRIC masked with eye, date of birth, age, mobile).
 function PatientInformationCard(props) {
   const { patientProfile } = props;
@@ -99,7 +99,7 @@ function PatientInformationCard(props) {
   return (
     <View style={styles.container}>
       <ProfileHeroBackground />
-      {/* White ring around the photo, as in the profile mock-up. */}
+      {/* White ring around the photo. */}
       <View style={styles.avatarRing}>
         <Avatar
           testID="patient_profile_picture"

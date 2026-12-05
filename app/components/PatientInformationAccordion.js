@@ -87,7 +87,7 @@ function PatientInformationAccordion({
   onRetry,
   onLoadGuardian,
   onLoadSocialHistory,
-  // Split layout (design 15-19): the profile screen shows the About rows
+  // Split layout: the profile screen shows the About rows
   // (PatientAboutList) in its left panel and this component's section cards on
   // the right. Pass activeSections + onActiveSectionsChange to control which
   // section is open, and showList={false} to hide the built-in rows.

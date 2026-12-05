@@ -49,7 +49,7 @@ const normalCase = (value) => {
 };
 
 // White card with a title, EDIT button and label / value rows
-// (design screens 16-19).
+//.
 function InformationCard({
   displayData,
   title,

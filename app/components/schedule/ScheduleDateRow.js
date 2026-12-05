@@ -1,5 +1,5 @@
 // "‹ Thu, 1 Oct 2026 ›" with the view switch on the right, then the
-// category legend on its own line (CLAUDE.md "Timeline").
+// category legend on its own line.
 import React, { useState } from 'react';
 import {
   View,

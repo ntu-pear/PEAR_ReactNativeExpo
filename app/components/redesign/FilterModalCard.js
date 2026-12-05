@@ -562,7 +562,7 @@ const FilterModalCard = ({
 
   // Dropdown options for the shared Dropdown. With `grouping: 'activityCategory'`
   // in filterOptionDetails, options are grouped by activity category with
-  // colour dots (design screen 04). `allLabel` renames the "All" option.
+  // colour dots. `allLabel` renames the "All" option.
   const CATEGORY_ORDER = [
     'respiratory',
     'physio',

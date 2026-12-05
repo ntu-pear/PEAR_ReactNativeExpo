@@ -368,7 +368,7 @@ function EditPatientGuardianScreen({ route }) {
     />
   );
   const showForm = shownGuardian && !loading;
-  // Edit screen pattern (design screen 20): centred card, two-column form,
+  // Edit screen pattern: centred card, two-column form,
   // CANCEL (red outline) + SAVE bottom-right.
   return (
     <FormCard

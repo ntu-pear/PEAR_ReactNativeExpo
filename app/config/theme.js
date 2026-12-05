@@ -1,8 +1,7 @@
 import { StyleSheet } from 'react-native';
 // PEAR tablet redesign: theme tokens.
-// Source of truth: CLAUDE.md "design guide" (Colours, Fonts, Shape and spacing).
 // Never repeat raw hex values in screens; import from here.
-// colors.js and typography.js map their legacy keys onto these tokens.
+// Used by the redesigned screens only; other screens keep app/config/colors.js.
 
 export const palette = {
   // Core
@@ -118,7 +117,7 @@ export const sectionColors = {
   },
 };
 
-// Daily highlight type colours (screen 08)
+// Daily highlight type colours
 export const highlightTypeColors = {
   all: { bg: '#E6F4F2', fg: '#0F5C57' },
   prescription: { bg: '#E3EDFB', fg: '#1E3A8A' },
@@ -164,7 +163,7 @@ export const fonts = {
   extrabold: 'Inter_800ExtraBold', // only the PEAR word on Login
 };
 
-// Corner radii (CLAUDE.md "Shape and spacing")
+// Corner radii
 export const radius = {
   chip: 999,
   pill: 999,

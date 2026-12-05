@@ -38,7 +38,7 @@ function hideBottomTabOnSpecificRoute(route) {
 
 // Tablet emulator 3-button / gesture nav sits under the default tab bar, so
 // Notifications (and nearby tabs) were dispatching Android Home/Back.
-// Redesign: 78 high, white, top border (CLAUDE.md "Bottom bar"); the Android
+// Redesign: 78 high, white, top border; the Android
 // lift above is kept on top of that height.
 const androidLift = Platform.OS === 'android' ? 40 : 0;
 const liftedTabBarStyle = {

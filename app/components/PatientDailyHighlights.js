@@ -34,7 +34,7 @@ import {
 import HighlightsCard from 'app/components/HighlightsCard';
 import Dropdown from 'app/components/ui/Dropdown';
 
-// Icon + colour per highlight type (design screen 08, ICONS.md)
+// Icon + colour per highlight type
 const TYPE_STYLE = {
   All: ['format-list-bulleted', 'all'],
   Prescription: ['file-document-outline', 'prescription'],
@@ -346,7 +346,7 @@ function PatientDailyHighlights() {
         message = 'This information could not be loaded. Please try again.';
       }
     }
-    // Empty state: original pear logo + message (design screen 07)
+    // Empty state: original pear logo + message
     return (
       <View style={styles.empty} accessibilityLabel="Text">
         {isError ? null : (

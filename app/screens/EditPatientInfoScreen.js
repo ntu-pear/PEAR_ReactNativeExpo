@@ -355,7 +355,7 @@ function EditPatientInfoScreen(props) {
     formData.PreferredName ||
     '';
 
-  // Design screen 20: centred card, two-column form, segmented toggles,
+  // Centred card, two-column form, segmented toggles,
   // CANCEL (red outline) + SAVE bottom-right. Only the fields this app lets
   // staff edit are shown; the rest stay with the system administrator.
   return (

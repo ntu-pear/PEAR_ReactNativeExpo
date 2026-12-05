@@ -645,7 +645,7 @@ function EditPatientSocialHistScreen(props) {
     dietLoading ? (
     <ActivityIndicator visible />
   ) : (
-    // Edit screen pattern (design screen 20): centred card, two-column form,
+    // Edit screen pattern: centred card, two-column form,
     // segmented Yes/No toggles, CANCEL (red outline) + SAVE bottom-right.
     <FormCard
       title="Social history"

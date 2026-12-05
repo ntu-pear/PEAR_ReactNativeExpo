@@ -258,7 +258,7 @@ function EditPatientPreferencesScreen(props) {
   if (languageLoading) {
     return <ActivityIndicator visible />;
   }
-  // Edit screen pattern (design screen 20): centred card, CANCEL + SAVE.
+  // Edit screen pattern: centred card, CANCEL + SAVE.
   return (
     <FormCard
       key={ownerKey}

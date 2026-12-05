@@ -1,6 +1,6 @@
 import { palette, fonts } from 'app/config/theme';
 
-// Shared native-stack header (CLAUDE.md "Top bar"): white, bottom border,
+// Shared native-stack header: white, bottom border,
 // back arrow + title at 19 Medium on the left.
 const stackScreenOptions = {
   headerTitleAlign: 'left',

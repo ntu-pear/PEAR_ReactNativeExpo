@@ -20,7 +20,7 @@ import MedicationItem from 'app/components/redesign/MedicationItem';
 // Utilities
 import { convertDateDMY } from 'app/utility/miscFunctions';
 
-// Medication details dialog (design screens 05-06). The "not the assigned
+// Medication details dialog. The "not the assigned
 // caregiver" confirmation is shown inline inside each MedicationItem, so no
 // popup is stacked on top of this dialog.
 const MedicationModal = ({

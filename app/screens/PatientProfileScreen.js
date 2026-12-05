@@ -193,7 +193,7 @@ function PatientProfileScreen(props) {
   };
 
   const [patientProfile, setPatientProfile] = useState({});
-  // Open About section on the right panel (design 16-19); closed per patient.
+  // Open About section on the right panel; closed per patient.
   const [aboutSections, setAboutSections] = useState([]);
   const [guardianData, setGuardianData] = useState({});
   const [socialHistoryData, setSocialHistoryData] = useState({});

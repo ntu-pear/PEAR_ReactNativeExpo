@@ -11,7 +11,7 @@ export const ABOUT_SECTION_TITLES = [
   'Social History',
 ];
 
-// About list on the patient profile (design screens 15-19): one row per
+// About list on the patient profile: one row per
 // section, the open section highlighted. `activeSections` holds the open
 // section index (or nothing); `onChange` receives the new array.
 function PatientAboutList({

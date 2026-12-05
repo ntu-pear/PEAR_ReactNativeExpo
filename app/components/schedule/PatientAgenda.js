@@ -1,4 +1,4 @@
-// Patient view of Patient Schedules (CLAUDE.md "Patient view"): patient list
+// Patient view of Patient Schedules: patient list
 // on the left, the selected patient's agenda on a vertical time scale on the
 // right, with a Favourite toggle.
 import React, {

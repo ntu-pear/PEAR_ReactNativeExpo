@@ -4,7 +4,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { sectionColors, fonts, radius } from 'app/config/theme';
 
-// Filled square profile button (design screen 15): icon 32 above the label,
+// Filled square profile button: icon 32 above the label,
 // section fill with a darker bottom edge. Four per row.
 // `icon` is a MaterialCommunityIcons name; `vectorIconComponent` is still
 // accepted for callers that pass their own icon element.
