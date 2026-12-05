@@ -122,7 +122,7 @@ function Dropdown({
         />
         <MaterialIcons
           name={open ? 'expand-less' : 'expand-more'}
-          size={22}
+          size={26}
           color={palette.text2}
         />
       </TouchableOpacity>
@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
   wrap: { marginBottom: 16 },
   wrapOpen: { zIndex: 50, elevation: 50 },
   field: {
-    minHeight: layout.inputHeight,
+    minHeight: 60,
     borderWidth: 1,
     borderColor: palette.borderField,
     borderRadius: radius.input,
@@ -167,7 +167,14 @@ const styles = StyleSheet.create({
   },
   fieldError: { borderColor: palette.now },
   fieldDisabled: { backgroundColor: palette.fieldFill, opacity: 0.7 },
-  value: { ...type.body, color: palette.text, flex: 1, paddingVertical: 12 },
+  value: {
+    ...type.body,
+    fontSize: 18,
+    lineHeight: 24,
+    color: palette.text,
+    flex: 1,
+    paddingVertical: 12,
+  },
   valueSelected: { fontFamily: type.bodySemibold.fontFamily },
   menu: {
     backgroundColor: palette.surface,
@@ -194,14 +201,20 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
   },
   option: {
-    minHeight: layout.touchTarget,
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
     borderRadius: 10,
   },
   optionSelected: { backgroundColor: palette.primaryTint },
-  optionText: { ...type.body, color: palette.text, flex: 1 },
+  optionText: {
+    ...type.body,
+    fontSize: 18,
+    lineHeight: 24,
+    color: palette.text,
+    flex: 1,
+  },
   optionTextSel: {
     fontFamily: type.bodySemibold.fontFamily,
     color: palette.primaryText,

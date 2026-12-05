@@ -44,7 +44,7 @@ jest.mock('native-base', () => {
   };
 });
 jest.mock('@expo/vector-icons', () => ({ MaterialIcons: () => null }));
-jest.mock('app/components/ErrorMessage', () => () => null);
+jest.mock('app/components/redesign/ErrorMessage', () => () => null);
 jest.mock('app/components/redesign/RequiredIndicator', () => () => null);
 jest.mock('app/components/ActivityIndicator', () => () => null);
 jest.mock('app/components/redesign/InputField', () => (props) => {

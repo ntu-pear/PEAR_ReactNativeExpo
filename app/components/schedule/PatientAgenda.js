@@ -30,6 +30,7 @@ import {
   mergeAdjacentActivities,
   minuteOfDay,
   timelineRange,
+  withDayWindow,
 } from 'app/utility/dashboardTimeline';
 import {
   displayName,
@@ -38,10 +39,10 @@ import {
   timeRangeLabel,
 } from 'app/components/schedule/scheduleShared';
 
-const LIST_WIDTH = 300;
+const LIST_WIDTH = 330;
 const HALF_HOUR_HEIGHT = 119;
 const PX_PER_MIN = HALF_HOUR_HEIGHT / 30;
-const SCALE_WIDTH = 88;
+const SCALE_WIDTH = 96;
 
 // Short summary under each name in the list.
 const summaryFor = (row, now) => {
@@ -105,6 +106,30 @@ function PatientAgenda(
     (r) => String(r.patientID) === String(selectedId),
   );
 
+  // The day is drawn from 08:00 to 18:00 (wider if activities run outside
+  // it), so you can scroll into empty hours, as on the timeline. On opening a
+  // patient, scroll to the now-line (today) or to the first activity.
+  const selectedKey = selected ? `${selected.patientID}|${selected.date}` : '';
+  useEffect(() => {
+    if (!selected || !(selected.activities || []).length) return undefined;
+    const [activityStart] = timelineRange([selected]);
+    const [rangeStart, rangeEnd] = withDayWindow(timelineRange([selected]));
+    const nowMinute = centreMinuteOfDay(now);
+    const isToday = selected.date === centreDay(now);
+    const target =
+      isToday && nowMinute >= rangeStart && nowMinute <= rangeEnd
+        ? nowMinute - 30
+        : activityStart;
+    const y = Math.max(0, (target - rangeStart) * PX_PER_MIN);
+    const timer = setTimeout(
+      () => agendaRef.current?.scrollTo({ y, animated: false }),
+      0,
+    );
+    return () => clearTimeout(timer);
+    // Only when the patient or day changes, not on every clock tick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedKey]);
+
   if (mergedRows.length === 0) {
     return <View style={styles.flex}>{emptyComponent}</View>;
   }
@@ -122,7 +147,7 @@ function PatientAgenda(
         accessibilityState={{ selected: !!isSel }}
         testID={`${testID}_patient_${row.patientID}`}
       >
-        <Avatar name={name} uri={row.patientImage || undefined} size={48} />
+        <Avatar name={name} uri={row.patientImage || undefined} size={52} />
         <View style={styles.listText}>
           <Text style={styles.listName} numberOfLines={1}>
             {name}
@@ -141,7 +166,7 @@ function PatientAgenda(
     const name = displayName(selected);
     const fav = favoriteIds.has(String(selected.patientID));
     const acts = selected.activities;
-    const [rangeStart, rangeEnd] = timelineRange([selected]);
+    const [rangeStart, rangeEnd] = withDayWindow(timelineRange([selected]));
     const height = (rangeEnd - rangeStart) * PX_PER_MIN;
     const yFor = (m) => (m - rangeStart) * PX_PER_MIN;
     const nowMinute = centreMinuteOfDay(now);
@@ -181,21 +206,16 @@ function PatientAgenda(
             onPress={() => onToggleFavourite(selected.patientID)}
             accessibilityRole="button"
             accessibilityState={{ selected: fav }}
+            accessibilityLabel={
+              fav ? 'Remove from favourites' : 'Add to favourites'
+            }
             testID={`${testID}_favourite`}
           >
             <MaterialIcons
               name={fav ? 'star' : 'star-border'}
-              size={18}
+              size={22}
               color={fav ? palette.favouriteText : palette.text2}
             />
-            <Text
-              style={[
-                styles.favText,
-                fav ? { color: palette.favouriteText } : null,
-              ]}
-            >
-              Favourite
-            </Text>
           </TouchableOpacity>
         </View>
         <ScrollView
@@ -279,7 +299,7 @@ function PatientAgenda(
                       <View style={styles.medRow}>
                         <MaterialCommunityIcons
                           name="pill"
-                          size={15}
+                          size={18}
                           color={tone.text}
                         />
                         <Text style={[styles.medText, { color: tone.text }]}>
@@ -319,7 +339,12 @@ function PatientAgenda(
             {mergedRows.length}{' '}
             {mergedRows.length === 1 ? 'PATIENT' : 'PATIENTS'}
           </Text>
-          {mergedRows.map(renderListItem)}
+          {mergedRows.map((row, i) => (
+            <React.Fragment key={`f_${row.patientID}`}>
+              {i > 0 ? <View style={styles.listDivider} /> : null}
+              {renderListItem(row)}
+            </React.Fragment>
+          ))}
         </ScrollView>
       </View>
       <View style={styles.flex}>{renderAgenda()}</View>
@@ -344,18 +369,18 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     borderTopWidth: 1,
-    borderColor: palette.border,
+    borderColor: palette.borderField,
   },
   list: {
     width: LIST_WIDTH,
     backgroundColor: palette.background,
     borderRightWidth: 1,
-    borderColor: palette.border,
+    borderColor: palette.borderField,
   },
   listContent: { padding: 12, paddingBottom: 160 },
   listHeader: {
     fontFamily: fonts.bold,
-    fontSize: 13,
+    fontSize: 15,
     letterSpacing: 0.8,
     color: palette.muted,
     paddingHorizontal: 12,
@@ -369,17 +394,24 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 2,
     borderColor: 'transparent',
-    marginBottom: 4,
+    marginVertical: 2,
+  },
+  // Line between patients, same grey as the timeline lines.
+  listDivider: {
+    height: 1,
+    backgroundColor: palette.borderField,
+    marginHorizontal: 12,
+    marginVertical: 2,
   },
   listItemSel: {
     backgroundColor: palette.primaryTint,
     borderColor: palette.primaryStrong,
   },
   listText: { flex: 1, marginLeft: 12 },
-  listName: { fontFamily: fonts.semibold, fontSize: 17, color: palette.text },
+  listName: { fontFamily: fonts.semibold, fontSize: 19, color: palette.text },
   listSummary: {
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: 16,
     color: palette.text3,
     marginTop: 2,
   },
@@ -389,36 +421,30 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 18,
     borderBottomWidth: 1,
-    borderColor: palette.border,
+    borderColor: palette.borderField,
     backgroundColor: palette.surface,
   },
   agendaTitleWrap: { flex: 1, marginLeft: 14 },
-  agendaName: { fontFamily: fonts.bold, fontSize: 24, color: palette.text },
+  agendaName: { fontFamily: fonts.bold, fontSize: 27, color: palette.text },
   agendaSub: {
     fontFamily: fonts.regular,
-    fontSize: 15,
+    fontSize: 17,
     color: palette.muted,
     marginTop: 2,
   },
   favButton: {
-    flexDirection: 'row',
+    width: 54,
+    height: 54,
     alignItems: 'center',
-    height: 44,
-    paddingHorizontal: 16,
+    justifyContent: 'center',
     borderRadius: radius.button,
-    borderWidth: 1,
-    borderColor: palette.borderField,
+    borderWidth: 1.5,
+    borderColor: palette.borderControl,
     backgroundColor: palette.surface,
   },
   favButtonOn: {
     backgroundColor: palette.favouriteTint,
     borderColor: palette.favouriteBorder,
-  },
-  favText: {
-    fontFamily: fonts.semibold,
-    fontSize: 16,
-    color: palette.text2,
-    marginLeft: 6,
   },
   agendaContent: { paddingTop: 8, paddingRight: 24, paddingBottom: 160 },
   tickRow: {
@@ -427,11 +453,11 @@ const styles = StyleSheet.create({
     right: -24,
     height: HALF_HOUR_HEIGHT,
     borderTopWidth: 1,
-    borderColor: palette.divider,
+    borderColor: palette.borderField,
   },
   tickText: {
     fontFamily: fonts.medium,
-    fontSize: 14,
+    fontSize: 16,
     color: palette.muted,
     paddingLeft: 24,
     paddingTop: 8,
@@ -446,8 +472,8 @@ const styles = StyleSheet.create({
   },
   blockPast: { opacity: 0.5 },
   blockHead: { flexDirection: 'row', alignItems: 'center' },
-  blockTitle: { flex: 1, fontFamily: fonts.bold, fontSize: 18 },
-  blockMeta: { fontFamily: fonts.medium, fontSize: 15, marginTop: 4 },
+  blockTitle: { flex: 1, fontFamily: fonts.bold, fontSize: 20 },
+  blockMeta: { fontFamily: fonts.medium, fontSize: 17, marginTop: 4 },
   badge: {
     backgroundColor: palette.primaryStrong,
     borderRadius: 999,
@@ -455,9 +481,9 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     marginLeft: 8,
   },
-  badgeText: { fontFamily: fonts.bold, fontSize: 12, color: palette.white },
+  badgeText: { fontFamily: fonts.bold, fontSize: 14, color: palette.white },
   medRow: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
-  medText: { fontFamily: fonts.semibold, fontSize: 14, marginLeft: 6 },
+  medText: { fontFamily: fonts.semibold, fontSize: 16, marginLeft: 6 },
   nowRow: {
     position: 'absolute',
     left: 0,
@@ -473,11 +499,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
-  nowLabelText: { fontFamily: fonts.bold, fontSize: 11, color: palette.white },
+  nowLabelText: { fontFamily: fonts.bold, fontSize: 13, color: palette.white },
   nowLine: { flex: 1, height: 2, backgroundColor: palette.now, marginLeft: 8 },
   noActivities: {
     fontFamily: fonts.regular,
-    fontSize: 15,
+    fontSize: 17,
     color: palette.muted,
     padding: 24,
   },

@@ -81,7 +81,7 @@ function SensitiveInputField({
                 }
                 color={palette.muted}
                 mr="0"
-                size={5}
+                size={6}
               />
             </TouchableOpacity>
           }

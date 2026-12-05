@@ -38,7 +38,7 @@ import userApi from 'app/api/user';
 
 // Components
 import AppButton from 'app/components/redesign/AppButton';
-import ErrorMessage from 'app/components/ErrorMessage';
+import ErrorMessage from 'app/components/redesign/ErrorMessage';
 import LoadingWheel from 'app/components/LoadingWheel';
 import InputField from 'app/components/redesign/InputField';
 import SensitiveInputField from 'app/components/redesign/SensitiveInputField';
@@ -220,7 +220,7 @@ function WelcomeScreen(props) {
                       InputLeftElement={
                         <Icon
                           as={<MaterialIcons name="person" />}
-                          size={5}
+                          size={6}
                           ml="5"
                           color={palette.muted}
                         />
@@ -241,7 +241,7 @@ function WelcomeScreen(props) {
                       InputLeftElement={
                         <Icon
                           as={<MaterialIcons name="lock" />}
-                          size={5}
+                          size={6}
                           ml="5"
                           color={palette.muted}
                         />
@@ -257,6 +257,7 @@ function WelcomeScreen(props) {
                         color="green"
                         onPress={onPressLogin}
                         style={styles.loginButton}
+                        textStyle={styles.loginText}
                         testID="login"
                         //isDisabled={isInputErrors} //for login button validation
                       />
@@ -329,16 +330,18 @@ const styles = StyleSheet.create({
   tagLine: {
     fontFamily: fonts.extrabold,
     marginTop: 16,
-    fontSize: 32,
+    fontSize: 38,
     letterSpacing: 1,
     color: palette.text2,
   },
   loginButton: {
     borderRadius: radius.pill,
+    minHeight: 60,
   },
+  loginText: { fontSize: 19, lineHeight: 24 },
   forgotPassword: {
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: 17,
     color: palette.text2,
     textDecorationLine: 'underline',
     alignSelf: 'center',

@@ -19,6 +19,7 @@ function AppButton({
   disabled = false,
   testID,
   style,
+  textStyle,
   icon, // optional MaterialIcons name shown before the title (e.g. "edit")
 }) {
   const edge = EDGES[color];
@@ -40,7 +41,7 @@ function AppButton({
         ) : undefined
       }
     >
-      <Text style={styles.text}>{title}</Text>
+      <Text style={[styles.text, textStyle]}>{title}</Text>
     </Button>
   );
 }

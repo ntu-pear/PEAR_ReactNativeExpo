@@ -8,16 +8,19 @@ import {
   View,
   ScrollView,
   KeyboardAvoidingView,
+  useWindowDimensions,
 } from 'react-native';
 import userApi from 'app/api/user';
 import routes from 'app/navigation/routes';
 import { palette, layout, radius } from 'app/config/theme';
 
 import AppButton from 'app/components/redesign/AppButton';
-import ErrorMessage from 'app/components/ErrorMessage';
+import ErrorMessage from 'app/components/redesign/ErrorMessage';
 import Card from 'app/components/ui/Card';
 import TextField from 'app/components/ui/TextField';
 import Dropdown from 'app/components/ui/Dropdown';
+import LoginBackground from 'app/components/ui/LoginBackground';
+import { HeaderHeightContext } from '@react-navigation/elements';
 import * as Yup from 'yup';
 const MONTHS_CAPS = [
   'JAN',
@@ -102,6 +105,10 @@ const ROLE_OPTIONS = [
 ].map((r) => ({ label: r, value: r }));
 
 function ResetPasswordScreen(props) {
+  const { width } = useWindowDimensions();
+  // The white top bar pushes the content down; extra bottom padding of the
+  // same height keeps the card centred on the screen, where the login card is.
+  const headerHeight = React.useContext(HeaderHeightContext) ?? 0;
   const { navigation } = props;
   const [role, setRole] = useState('Supervisor');
   const [email, setEmail] = useState('');
@@ -200,102 +207,120 @@ function ResetPasswordScreen(props) {
     }
   };
 
+  const compact = width < 600;
   return (
-    <KeyboardAvoidingView
-      style={styles.page}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView
-        testID="reset_password_screen"
-        contentContainerStyle={styles.scroll}
-        keyboardShouldPersistTaps="handled"
+    <View style={styles.page}>
+      <LoginBackground />
+      <KeyboardAvoidingView
+        style={styles.fill}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        {/* Same width and vertical position as the login card */}
-        <Card style={styles.card}>
-          <TextField
-            label="NRIC"
-            required
-            value={nric}
-            onChangeText={(v) => setNric(v.trim().toUpperCase())}
-            placeholder="S1234567A"
-            autoCapitalize="characters"
-            error={errors.nric}
-          />
+        <ScrollView
+          testID="reset_password_screen"
+          contentContainerStyle={[
+            styles.scroll,
+            { paddingBottom: 24 + headerHeight },
+          ]}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* Same width and vertical position as the login card */}
+          <Card
+            strong
+            style={[styles.card, compact ? styles.cardCompact : null]}
+          >
+            <TextField
+              label="NRIC"
+              required
+              value={nric}
+              onChangeText={(v) => setNric(v.trim().toUpperCase())}
+              placeholder="S1234567A"
+              autoCapitalize="characters"
+              error={errors.nric}
+            />
 
-          <TextField
-            label="Email"
-            required
-            value={email}
-            onChangeText={setEmail}
-            placeholder="jess@gmail.com"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            error={errors.email}
-          />
+            <TextField
+              label="Email"
+              required
+              value={email}
+              onChangeText={setEmail}
+              placeholder="jess@gmail.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              error={errors.email}
+            />
 
-          {/* DOB (optional): typed as DD-MMM-YYYY or 15APR2002 */}
-          <TextField
-            label="Date of Birth"
-            required
-            value={dob}
-            onChangeText={setDob}
-            placeholder="DD-MMM-YYYY or 15APR2002"
-            autoCapitalize="characters"
-            rightIcon="calendar-today"
-            error={errors.nric_DateOfBirth}
-          />
+            {/* DOB (optional): typed as DD-MMM-YYYY or 15APR2002 */}
+            <TextField
+              label="Date of Birth"
+              required
+              value={dob}
+              onChangeText={setDob}
+              placeholder="DD-MMM-YYYY or 15APR2002"
+              autoCapitalize="characters"
+              rightIcon="calendar-today"
+              error={errors.nric_DateOfBirth}
+            />
 
-          <Dropdown
-            label="Role"
-            required
-            value={role}
-            options={ROLE_OPTIONS}
-            onChange={(itemValue) => setRole(itemValue)}
-            placeholder="Select role"
-            error={errors.role}
-            testID="reset_role"
-          />
+            <Dropdown
+              label="Role"
+              required
+              value={role}
+              options={ROLE_OPTIONS}
+              onChange={(itemValue) => setRole(itemValue)}
+              placeholder="Select role"
+              error={errors.role}
+              testID="reset_role"
+              overlay
+            />
 
-          <ErrorMessage visible={'api' in errors} message={errors.api} />
+            <ErrorMessage visible={'api' in errors} message={errors.api} />
 
-          <View style={styles.buttonsContainer}>
-            {isLoading ? (
-              <ActivityIndicator color={palette.primaryStrong} />
-            ) : (
-              <AppButton
-                title="Reset"
-                color="green"
-                onPress={onPressReset}
-                disabled={isLoading}
-              />
-            )}
-          </View>
-        </Card>
-      </ScrollView>
-    </KeyboardAvoidingView>
+            <View style={styles.buttonsContainer}>
+              {isLoading ? (
+                <ActivityIndicator color={palette.primaryStrong} />
+              ) : (
+                <AppButton
+                  title="Reset"
+                  color="green"
+                  onPress={onPressReset}
+                  style={styles.resetButton}
+                  textStyle={styles.resetText}
+                  disabled={isLoading}
+                />
+              )}
+            </View>
+          </Card>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: palette.background },
+  fill: { flex: 1, width: '100%' },
   scroll: {
     flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
   },
+  // Same width, padding and centring as the login card.
   card: {
     width: Platform.OS === 'web' ? '50%' : '100%',
     maxWidth: layout.formCardMaxWidth,
     borderRadius: radius.formCard,
-    paddingHorizontal: 44,
-    paddingTop: 48,
-    paddingBottom: 40,
+    paddingHorizontal: 72,
+    paddingTop: 88,
+    paddingBottom: 88,
   },
+  cardCompact: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 32 },
   buttonsContainer: {
     width: '100%',
     paddingTop: 8,
   },
+  resetButton: { minHeight: 60 },
+  resetText: { fontSize: 19, lineHeight: 24 },
 });
 
 export default ResetPasswordScreen;

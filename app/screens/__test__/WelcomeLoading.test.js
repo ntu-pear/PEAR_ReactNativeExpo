@@ -31,7 +31,7 @@ jest.mock(
   () => 'SelectionInputField',
 );
 jest.mock('app/components/redesign/AppButton', () => 'AppButton');
-jest.mock('app/components/ErrorMessage', () => 'ErrorMessage');
+jest.mock('app/components/redesign/ErrorMessage', () => 'ErrorMessage');
 jest.mock('app/components/LoadingWheel', () => 'LoadingWheel');
 
 const mounted = [];

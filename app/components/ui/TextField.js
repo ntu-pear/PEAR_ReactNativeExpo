@@ -9,7 +9,7 @@ import {
 import { MaterialIcons } from '@expo/vector-icons';
 import { palette, type, radius, layout, fonts } from 'app/config/theme';
 
-// Label above (14 Semi Bold) with red * when required. 52 high, radius 14,
+// Label above (17 Semi Bold) with red * when required. 60 high, radius 14,
 // 1px borderField. Trailing icon for date/time; secure fields get an eye toggle.
 export function FieldLabel({ label, required, style }) {
   if (!label) return null;
@@ -65,7 +65,7 @@ function TextField({
       {leftIcon ? (
         <MaterialIcons
           name={leftIcon}
-          size={20}
+          size={22}
           color={palette.muted}
           style={styles.leftIcon}
         />
@@ -92,7 +92,7 @@ function TextField({
           }
           testID={testID ? `${testID}_icon` : undefined}
         >
-          <MaterialIcons name={trailing} size={20} color={palette.muted} />
+          <MaterialIcons name={trailing} size={22} color={palette.muted} />
         </TouchableOpacity>
       ) : null}
     </View>
@@ -115,10 +115,16 @@ function TextField({
 
 const styles = StyleSheet.create({
   wrap: { marginBottom: 16 },
-  label: { ...type.label, color: palette.text2, marginBottom: 8 },
+  label: {
+    ...type.label,
+    fontSize: 17,
+    lineHeight: 22,
+    color: palette.text2,
+    marginBottom: 8,
+  },
   required: { color: palette.now },
   field: {
-    minHeight: layout.inputHeight,
+    minHeight: 60,
     borderWidth: 1,
     borderColor: palette.borderField,
     borderRadius: radius.input,
@@ -134,7 +140,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontFamily: fonts.regular,
-    fontSize: 15,
+    fontSize: 18,
     color: palette.text,
     paddingVertical: 12,
   },
@@ -145,7 +151,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: -12,
   },
-  error: { ...type.small, color: palette.now, marginTop: 6 },
+  error: {
+    ...type.small,
+    fontSize: 14,
+    lineHeight: 18,
+    color: palette.now,
+    marginTop: 6,
+  },
 });
 
 export default TextField;

@@ -13,7 +13,7 @@ import { palette, type as typeTokens, radius, layout } from 'app/config/theme';
 import * as validation from 'app/utility/inputValidation';
 
 // Components
-import ErrorMessage from 'app/components/ErrorMessage';
+import ErrorMessage from 'app/components/redesign/ErrorMessage';
 import { TextInput } from 'react-native';
 import RequiredIndicator from 'app/components/redesign/RequiredIndicator';
 
@@ -152,7 +152,7 @@ function InputField({
           autoCapitalize="none"
           borderRadius={rounded ? radius.pill : radius.input}
           minWidth="full"
-          height={variant === 'multiLine' ? 150 : layout.inputHeight}
+          height={variant === 'multiLine' ? 150 : 60}
           placeholderTextColor={palette.subtle}
           value={inputText}
           onChangeText={handleOnChangeText}
@@ -214,6 +214,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     marginTop: 0,
     ...typeTokens.label,
+    fontSize: 17,
+    lineHeight: 22,
     color: palette.text2,
   },
   errorMsg: {
@@ -223,6 +225,7 @@ const styles = StyleSheet.create({
   inputField: {
     width: '100%',
     ...typeTokens.body,
+    fontSize: 18,
     color: palette.text,
     paddingHorizontal: 16,
   },
