@@ -6,17 +6,19 @@ import React, {
   useMemo,
   useCallback,
 } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
-import { Box, VStack, FlatList, Text } from 'native-base';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import routes from 'app/navigation/routes';
 import useGetSelectionOptions from 'app/hooks/useGetSelectionOptions';
 import AuthContext from 'app/auth/context';
 import client, { PATIENT_V1_BASE } from 'app/api/client';
-import AppButton from 'app/components/AppButton';
-import SelectionInputField from 'app/components/input-components/SelectionInputField';
+import AppButton from 'app/components/redesign/AppButton';
+import FormCard, { FormRow } from 'app/components/ui/FormCard';
+import PrimaryButton from 'app/components/ui/PrimaryButton';
+import { palette, fonts } from 'app/config/theme';
+import SelectionInputField from 'app/components/redesign/SelectionInputField';
 import ActivityIndicator from 'app/components/ActivityIndicator';
-import InputField from 'app/components/input-components/InputField';
+import InputField from 'app/components/redesign/InputField';
 import { currentUserId } from 'app/utility/medicationAdminister';
 import requestDeadline from 'app/utility/requestDeadline';
 import {
@@ -256,69 +258,77 @@ function EditPatientPreferencesScreen(props) {
   if (languageLoading) {
     return <ActivityIndicator visible />;
   }
+  // Edit screen pattern (design screen 20): centred card, CANCEL + SAVE.
   return (
-    <FlatList
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
-      contentContainerStyle={{ paddingBottom: 32 }}
-      data={[0]}
-      renderItem={() => (
-        <Box key={ownerKey} alignItems="center" w="100%">
-          <VStack w="100%">
-            <View style={styles.formContainer}>
-              <InputField
-                testID="preferences-name"
-                isRequired
-                title="Preferred Name"
-                value={shown.name}
-                onChangeText={changeName}
-                onEndEditing={reportNameError}
-                dataType="name"
-              />
-              <SelectionInputField
-                testID="preferences-language"
-                isRequired
-                title="Preferred Language"
-                placeholder="Choose a language"
-                value={validLanguage ? shown.language : 0}
-                dataArray={options}
-                onDataChange={changeLanguage}
-              />
-              {languageError || !options.length ? (
-                <Text>
-                  Languages could not be loaded. Reopen this screen to retry.
-                </Text>
-              ) : null}
-              {saveUncertain ? (
-                <Text>Check the saved preferences before trying again.</Text>
-              ) : null}
-            </View>
-            <View style={styles.saveButtonContainer}>
-              <Box width="100%" maxWidth={760} px={4}>
-                <AppButton
-                  title="Save"
-                  color="green"
-                  onPress={submitForm}
-                  isDisabled={disabled}
-                />
-              </Box>
-            </View>
-          </VStack>
-        </Box>
-      )}
-    />
+    <FormCard
+      key={ownerKey}
+      title="Patient preferences"
+      footerNote={
+        languageError || !options.length || saveUncertain ? (
+          <>
+            {languageError || !options.length ? (
+              <Text style={styles.errorText}>
+                Languages could not be loaded. Reopen this screen to retry.
+              </Text>
+            ) : null}
+            {saveUncertain ? (
+              <Text style={styles.errorText}>
+                Check the saved preferences before trying again.
+              </Text>
+            ) : null}
+          </>
+        ) : null
+      }
+      actions={
+        <>
+          <PrimaryButton
+            title="CANCEL"
+            variant="cancel"
+            onPress={() => navigation.goBack()}
+            style={styles.actionButton}
+          />
+          <View style={styles.actionGap} />
+          <AppButton
+            title="Save"
+            color="green"
+            onPress={submitForm}
+            isDisabled={disabled}
+            style={styles.actionButton}
+          />
+        </>
+      }
+    >
+      <FormRow>
+        <InputField
+          testID="preferences-name"
+          isRequired
+          title="Preferred name"
+          value={shown.name}
+          onChangeText={changeName}
+          onEndEditing={reportNameError}
+          dataType="name"
+        />
+        <SelectionInputField
+          testID="preferences-language"
+          isRequired
+          title="Preferred language"
+          placeholder="Choose a language"
+          value={validLanguage ? shown.language : 0}
+          dataArray={options}
+          onDataChange={changeLanguage}
+        />
+      </FormRow>
+    </FormCard>
   );
 }
 const styles = StyleSheet.create({
-  formContainer: {
-    alignItems: 'flex-start',
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    width: '100%',
-    maxWidth: 760,
-    alignSelf: 'center',
-    marginBottom: 20,
+  errorText: {
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    lineHeight: 20,
+    color: palette.danger,
   },
-  saveButtonContainer: { alignItems: 'center', marginBottom: 20 },
+  actionButton: { minWidth: 124, marginVertical: 0 },
+  actionGap: { width: 12 },
 });
 export default EditPatientPreferencesScreen;

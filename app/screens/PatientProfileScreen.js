@@ -1,23 +1,10 @@
 import { primaryGuardianId } from 'app/utility/guardianPrimary';
 // Libs
 import React, { useContext, useState, useRef } from 'react';
-import { StyleSheet } from 'react-native';
-import {
-  Button,
-  Center,
-  VStack,
-  HStack,
-  ScrollView,
-  Text,
-  View,
-} from 'native-base';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Button, Center } from 'native-base';
 import { useFocusEffect } from '@react-navigation/native';
-import {
-  MaterialCommunityIcons,
-  MaterialIcons,
-  FontAwesome5,
-  Ionicons,
-} from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 // API
 import patientApi from 'app/api/patient';
@@ -26,12 +13,21 @@ import socialHistoryApi from 'app/api/socialHistory';
 import AuthContext from 'app/auth/context';
 
 // Config
-import colors from 'app/config/colors';
 import routes from 'app/navigation/routes';
+import {
+  palette,
+  fonts,
+  radius,
+  layout,
+  lineWidth,
+  sectionColors,
+  shadow,
+} from 'app/config/theme';
 
 // Components
 import PatientInformationCard from 'app/components/PatientInformationCard';
 import PatientProfileCard from 'app/components/PatientProfileCard';
+import PatientAboutList from 'app/components/PatientAboutList';
 import PatientInformationAccordion from 'app/components/PatientInformationAccordion';
 import ActivityIndicator from 'app/components/ActivityIndicator';
 import requestDeadline from 'app/utility/requestDeadline';
@@ -197,12 +193,19 @@ function PatientProfileScreen(props) {
   };
 
   const [patientProfile, setPatientProfile] = useState({});
+  // Open About section on the right panel (design 16-19); closed per patient.
+  const [aboutSections, setAboutSections] = useState([]);
   const [guardianData, setGuardianData] = useState({});
   const [socialHistoryData, setSocialHistoryData] = useState({});
   const [isPatientLoading, setIsPatientLoading] = useState(true);
   const [isSocialHistoryLoading, setIsSocialHistoryLoading] = useState(true);
   const [isGuardianLoading, setIsGuardianLoading] = useState(true);
   const patientID = getPatientIdFromParams(route?.params || {});
+  const [aboutFor, setAboutFor] = useState(patientID);
+  if (aboutFor !== patientID) {
+    setAboutFor(patientID);
+    setAboutSections([]);
+  }
   const [retryVersion, setRetryVersion] = useState(0);
   const [patientError, setPatientError] = useState(null);
   const [guardianError, setGuardianError] = useState(null);
@@ -221,8 +224,6 @@ function PatientProfileScreen(props) {
   const canViewActivityOverview = isSupervisor || isCaregiver;
   const canViewDoctorNotes = isSupervisor || isDoctor;
 
-  const ICON = 28;
-  const ICON_SM = 24;
   const currentLoad = useRef(null);
 
   // Main patient data retrieval with transformation
@@ -761,6 +762,193 @@ function PatientProfileScreen(props) {
     retrieveSocialHistory(patientID, () => scope.active, scope.timing);
   };
 
+  // Section card (Clinical / Daily care / Personal): tinted card with a white
+  // header card (icon + title) and filled square buttons, 4 per row.
+  const SECTION_META = {
+    clinical: { title: 'Clinical', icon: 'stethoscope' },
+    dailyCare: { title: 'Daily care', icon: 'white-balance-sunny' },
+    personal: { title: 'Personal', icon: 'heart-outline' },
+  };
+  const renderSection = (tone, children) => {
+    const c = sectionColors[tone];
+    const meta = SECTION_META[tone];
+    return (
+      <View
+        style={[styles.section, { backgroundColor: c.card }]}
+        testID={`section_${tone}`}
+      >
+        <View style={styles.sectionHeader}>
+          <View style={[styles.sectionIcon, { backgroundColor: c.button }]}>
+            <MaterialCommunityIcons name={meta.icon} size={26} color={c.text} />
+          </View>
+          <Text style={[styles.sectionTitle, { color: c.text }]}>
+            {meta.title}
+          </Text>
+        </View>
+        <View style={styles.tiles}>{children}</View>
+      </View>
+    );
+  };
+  const tile = (tone, icon, text, testID, route, extra = {}) => (
+    <PatientProfileCard
+      key={testID}
+      tone={tone}
+      icon={icon}
+      testID={testID}
+      text={text}
+      navigation={navigation}
+      routes={route}
+      {...extra}
+    />
+  );
+  const withProfile = { patientProfile };
+  const withId = { patientId: patientID };
+  const withBoth = { patientProfile, patientId: patientID };
+  const canViewHistory = ['SUPERVISOR', 'CAREGIVER', 'DOCTOR'].includes(
+    String(user?.roleName || user?.role || '').toUpperCase(),
+  );
+
+  const sectionCards = (
+    <>
+      {renderSection('clinical', [
+        tile(
+          'clinical',
+          'allergy',
+          'Allergy',
+          `allergy_${patientID}`,
+          routes.PATIENT_ALLERGY,
+          withBoth,
+        ),
+        tile(
+          'clinical',
+          'heart-pulse',
+          'Vital',
+          `vital_${patientID}`,
+          routes.PATIENT_VITAL,
+          withBoth,
+        ),
+        tile(
+          'clinical',
+          'pill',
+          'Medication',
+          `medication_${patientID}`,
+          routes.PATIENT_MEDICATION,
+          withId,
+        ),
+        tile(
+          'clinical',
+          'file-document-outline',
+          'Prescriptions',
+          `prescription_${patientID}`,
+          routes.PATIENT_PRESCRIPTION,
+          withId,
+        ),
+        tile(
+          'clinical',
+          'alert-outline',
+          'Problem Log',
+          `problemLog_${patientID}`,
+          routes.PATIENT_PROBLEM_LOG,
+          withProfile,
+        ),
+        tile(
+          'clinical',
+          'clipboard-plus-outline',
+          'Medical History',
+          `medicalHistory_${patientID}`,
+          routes.PATIENT_MEDICAL_HISTORY,
+          withProfile,
+        ),
+        canViewDoctorNotes
+          ? tile(
+              'clinical',
+              'note-edit-outline',
+              "Doctor's Note",
+              `doctorNote_${patientID}`,
+              routes.DOCTORNOTE_SCREEN,
+              withProfile,
+            )
+          : null,
+        canViewHistory
+          ? tile(
+              'clinical',
+              'history',
+              'History',
+              `history_${patientID}`,
+              routes.PATIENT_HISTORY,
+              withProfile,
+            )
+          : null,
+      ])}
+      {renderSection('dailyCare', [
+        tile(
+          'dailyCare',
+          'calendar-month-outline',
+          'Schedule',
+          `schedule_${patientID}`,
+          routes.PATIENT_SCHEDULE,
+          withBoth,
+        ),
+        canViewRoutine
+          ? tile(
+              'dailyCare',
+              'clock-outline',
+              'Activity Routine',
+              `activityRoutine_${patientID}`,
+              routes.PATIENT_ROUTINE,
+              withProfile,
+            )
+          : null,
+        canViewActivityOverview
+          ? tile(
+              'dailyCare',
+              'format-list-bulleted',
+              'Activity Overview',
+              `activityOverview_${patientID}`,
+              routes.PATIENT_ACTIVITY_OVERVIEW,
+              withBoth,
+            )
+          : null,
+        canManageActivityPreference
+          ? tile(
+              'dailyCare',
+              'heart-outline',
+              'Activity Preference',
+              `activityPreference_${patientID}`,
+              routes.ACTIVITY_PREFERENCE,
+              withBoth,
+            )
+          : null,
+        tile(
+          'dailyCare',
+          'wheelchair-accessibility',
+          'Mobility Aids',
+          `mobilityAid_${patientID}`,
+          routes.PATIENT_MOBILITY_AIDS,
+          withProfile,
+        ),
+      ])}
+      {renderSection('personal', [
+        tile(
+          'personal',
+          'image-multiple-outline',
+          'Photo Album',
+          `photoAlbum_${patientID}`,
+          routes.PATIENT_PHOTO_ALBUM,
+          withProfile,
+        ),
+        tile(
+          'personal',
+          'beach',
+          'Holiday',
+          `holiday_${patientID}`,
+          routes.PATIENT_HOLIDAY,
+          withProfile,
+        ),
+      ])}
+    </>
+  );
+
   return (
     <>
       {isPatientLoading ||
@@ -768,8 +956,12 @@ function PatientProfileScreen(props) {
         String(patientProfile.patientID) !== String(patientID)) ? (
         <ActivityIndicator visible />
       ) : patientError ? (
-        <Center flex={1} p={6} backgroundColor={colors.white}>
-          <Text testID="patient-load-error" accessibilityRole="alert">
+        <Center flex={1} p={6} backgroundColor={palette.background}>
+          <Text
+            testID="patient-load-error"
+            accessibilityRole="alert"
+            style={styles.errorText}
+          >
             {patientError}
           </Text>
           <Button
@@ -781,19 +973,15 @@ function PatientProfileScreen(props) {
           </Button>
         </Center>
       ) : (
-        <Center backgroundColor={colors.white} style={{ flex: 1 }}>
+        <View style={styles.screen}>
+          {/* Left panel: identity, details and About list */}
           <ScrollView
             testID={`${patientID}_scroll_view`}
-            w="100%"
-            h="100%"
-            contentContainerStyle={{
-              flexGrow: 1,
-              flexDirection: 'column',
-            }}
+            style={styles.sidebar}
+            contentContainerStyle={styles.sidebarContent}
           >
             <View
               testID={'profile'}
-              w="100%"
               onLayout={() => {
                 const scope = currentLoad.current;
                 if (
@@ -811,268 +999,102 @@ function PatientProfileScreen(props) {
                 navigation={navigation}
               />
             </View>
-
-            <ScrollView style={{ flex: 1, padding: '3%' }}>
-              <View flexDirection="row" width="100%" flexWrap="wrap">
-                <PatientProfileCard
-                  vectorIconComponent={
-                    <MaterialCommunityIcons
-                      name="allergy"
-                      size={ICON}
-                      color={colors.pink}
-                    />
-                  }
-                  testID={`allergy_${patientID}`}
-                  text="Allergy"
-                  navigation={navigation}
-                  routes={routes.PATIENT_ALLERGY}
-                  patientProfile={patientProfile}
-                  patientId={patientID}
-                />
-                <PatientProfileCard
-                  vectorIconComponent={
-                    <MaterialCommunityIcons
-                      name="heart-pulse"
-                      size={ICON}
-                      color={colors.pink}
-                    />
-                  }
-                  testID={`vital_${patientID}`}
-                  text="Vital"
-                  navigation={navigation}
-                  routes={routes.PATIENT_VITAL}
-                  patientProfile={patientProfile}
-                  patientId={patientID}
-                />
-                <PatientProfileCard
-                  vectorIconComponent={
-                    <FontAwesome5
-                      name="pills"
-                      size={ICON}
-                      color={colors.pink}
-                    />
-                  }
-                  testID={`medication_${patientID}`}
-                  text="Medication"
-                  navigation={navigation}
-                  routes={routes.PATIENT_MEDICATION}
-                  patientId={patientID}
-                />
-                <PatientProfileCard
-                  vectorIconComponent={
-                    <FontAwesome5
-                      name="prescription-bottle"
-                      size={ICON}
-                      color={colors.pink}
-                    />
-                  }
-                  testID={`prescription_${patientID}`}
-                  text="Prescriptions"
-                  navigation={navigation}
-                  routes={routes.PATIENT_PRESCRIPTION}
-                  patientId={patientID}
-                />
-                <PatientProfileCard
-                  vectorIconComponent={
-                    <FontAwesome5
-                      name="exclamation-triangle"
-                      size={ICON}
-                      color={colors.pink}
-                    />
-                  }
-                  testID={`problemLog_${patientID}`}
-                  text="Problem Log"
-                  navigation={navigation}
-                  routes={routes.PATIENT_PROBLEM_LOG}
-                  patientProfile={patientProfile}
-                />
-                <PatientProfileCard
-                  vectorIconComponent={
-                    <MaterialCommunityIcons
-                      name="clipboard-text"
-                      size={ICON}
-                      color={colors.pink}
-                    />
-                  }
-                  testID={`medicalHistory_${patientID}`}
-                  text="Medical History"
-                  navigation={navigation}
-                  routes={routes.PATIENT_MEDICAL_HISTORY}
-                  patientProfile={patientProfile}
-                />
-                {canViewRoutine && (
-                  <PatientProfileCard
-                    vectorIconComponent={
-                      <MaterialCommunityIcons
-                        name="clock"
-                        size={ICON}
-                        color={colors.pink}
-                      />
-                    }
-                    testID={`activityRoutine_${patientID}`}
-                    text="Activity Routine"
-                    navigation={navigation}
-                    routes={routes.PATIENT_ROUTINE}
-                    patientProfile={patientProfile}
-                  />
-                )}
-                <PatientProfileCard
-                  vectorIconComponent={
-                    <FontAwesome5
-                      name="calendar-week"
-                      size={ICON}
-                      color={colors.pink}
-                    />
-                  }
-                  testID={`schedule_${patientID}`}
-                  text="Schedule"
-                  navigation={navigation}
-                  routes={routes.PATIENT_SCHEDULE}
-                  patientId={patientID}
-                  patientProfile={patientProfile}
-                />
-                {canViewActivityOverview && (
-                  <PatientProfileCard
-                    vectorIconComponent={
-                      <MaterialCommunityIcons
-                        name="view-list"
-                        size={ICON}
-                        color={colors.pink}
-                      />
-                    }
-                    testID={`activityOverview_${patientID}`}
-                    text="Activity Overview"
-                    navigation={navigation}
-                    routes={routes.PATIENT_ACTIVITY_OVERVIEW}
-                    patientProfile={patientProfile}
-                    patientId={patientID}
-                  />
-                )}
-                {canManageActivityPreference && (
-                  <PatientProfileCard
-                    vectorIconComponent={
-                      <MaterialCommunityIcons
-                        name="dumbbell"
-                        size={ICON}
-                        color={colors.pink}
-                      />
-                    }
-                    testID={`activityPreference_${patientID}`}
-                    text="Activity Preference"
-                    navigation={navigation}
-                    routes={routes.ACTIVITY_PREFERENCE}
-                    patientProfile={patientProfile}
-                    patientId={patientID}
-                  />
-                )}
-                <PatientProfileCard
-                  vectorIconComponent={
-                    <MaterialIcons
-                      name="insert-photo"
-                      size={ICON}
-                      color={colors.pink}
-                    />
-                  }
-                  testID={`photoAlbum_${patientID}`}
-                  text="Photo Album"
-                  navigation={navigation}
-                  routes={routes.PATIENT_PHOTO_ALBUM}
-                  patientProfile={patientProfile}
-                />
-                <PatientProfileCard
-                  vectorIconComponent={
-                    <MaterialCommunityIcons
-                      name="umbrella-beach"
-                      size={ICON}
-                      color={colors.pink}
-                    />
-                  }
-                  testID={`holiday_${patientID}`}
-                  text="Holiday"
-                  navigation={navigation}
-                  routes={routes.PATIENT_HOLIDAY}
-                  patientProfile={patientProfile}
-                />
-                <PatientProfileCard
-                  vectorIconComponent={
-                    <MaterialCommunityIcons
-                      name="wheelchair-accessibility"
-                      size={ICON}
-                      color={colors.pink}
-                    />
-                  }
-                  testID={`mobilityAid_${patientID}`}
-                  text="Mobility Aids"
-                  navigation={navigation}
-                  routes={routes.PATIENT_MOBILITY_AIDS}
-                  patientProfile={patientProfile}
-                />
-                {canViewDoctorNotes && (
-                  <PatientProfileCard
-                    vectorIconComponent={
-                      <MaterialCommunityIcons
-                        name="doctor"
-                        size={ICON}
-                        color={colors.pink}
-                      />
-                    }
-                    testID={`doctorNote_${patientID}`}
-                    text="Doctor's Note"
-                    navigation={navigation}
-                    routes={routes.DOCTORNOTE_SCREEN}
-                    patientProfile={patientProfile}
-                  />
-                )}
-                {['SUPERVISOR', 'CAREGIVER', 'DOCTOR'].includes(
-                  String(user?.roleName || user?.role || '').toUpperCase(),
-                ) ? (
-                  <PatientProfileCard
-                    vectorIconComponent={
-                      <MaterialCommunityIcons
-                        name="history"
-                        size={ICON}
-                        color={colors.pink}
-                      />
-                    }
-                    text="History"
-                    testID={`history_${patientID}`}
-                    routes={routes.PATIENT_HISTORY}
-                    navigation={navigation}
-                    patientProfile={patientProfile}
-                  />
-                ) : null}
-              </View>
-            </ScrollView>
-            <View w="100%" style={{ flex: 1 }}>
-              <PatientInformationAccordion
-                patientID={patientID}
-                patientProfile={patientProfile}
-                guardianData={guardianData}
-                socialHistoryData={socialHistoryData}
-                guardianLoading={isGuardianLoading}
-                guardianError={guardianError}
-                socialHistoryLoading={isSocialHistoryLoading}
-                socialHistoryError={socialHistoryError}
-                onRetry={() => setRetryVersion((v) => v + 1)}
-                onLoadGuardian={loadGuardian}
-                onLoadSocialHistory={loadSocialHistory}
-              />
-            </View>
+            <View style={styles.sectionDivider} />
+            <Text style={styles.aboutLabel}>ABOUT</Text>
+            <PatientAboutList
+              activeSections={aboutSections}
+              onChange={setAboutSections}
+            />
           </ScrollView>
-        </Center>
+          {/* Right: section cards, or the selected About section */}
+          <ScrollView
+            style={styles.main}
+            contentContainerStyle={styles.mainContent}
+          >
+            {aboutSections.length > 0 ? null : sectionCards}
+            <PatientInformationAccordion
+              patientID={patientID}
+              patientProfile={patientProfile}
+              guardianData={guardianData}
+              socialHistoryData={socialHistoryData}
+              guardianLoading={isGuardianLoading}
+              guardianError={guardianError}
+              socialHistoryLoading={isSocialHistoryLoading}
+              socialHistoryError={socialHistoryError}
+              onRetry={() => setRetryVersion((v) => v + 1)}
+              onLoadGuardian={loadGuardian}
+              onLoadSocialHistory={loadSocialHistory}
+              activeSections={aboutSections}
+              onActiveSectionsChange={setAboutSections}
+              showList={false}
+            />
+          </ScrollView>
+        </View>
       )}
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
+    flex: 1,
+    flexDirection: 'row',
+    backgroundColor: palette.background,
+  },
+  sidebar: {
+    width: layout.profileSidebarWidth,
+    flexGrow: 0,
+    backgroundColor: palette.surface,
+    borderRightWidth: 1,
+    borderRightColor: palette.borderField,
+  },
+  sidebarContent: { padding: 24 },
+  // Line between the patient's details and the About list.
+  sectionDivider: {
+    height: lineWidth,
+    backgroundColor: palette.borderField,
+    marginTop: 24,
+  },
+  aboutLabel: {
+    fontFamily: fonts.semibold,
+    fontSize: 15,
+    letterSpacing: 1,
+    color: palette.text3,
+    marginTop: 20,
+    marginBottom: 8,
+    marginLeft: 4,
+  },
+  main: { flex: 1 },
+  mainContent: { padding: 24, paddingBottom: 48 },
+  section: {
+    borderRadius: radius.card,
+    padding: 12,
+    marginBottom: 16,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: palette.surface,
+    borderRadius: radius.tile,
+    padding: 12,
+    margin: 7,
+    ...shadow.segment,
+  },
+  sectionIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    borderColor: '#FFFFFF',
-    flex: 1,
-    margin: '3%',
-    aspectRatio: 1.1,
+    marginRight: 14,
+  },
+  sectionTitle: { fontFamily: fonts.bold, fontSize: 25 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap' },
+  errorText: {
+    fontFamily: fonts.regular,
+    fontSize: 17,
+    color: palette.text2,
+    textAlign: 'center',
   },
 });
 

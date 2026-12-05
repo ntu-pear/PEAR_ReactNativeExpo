@@ -10,6 +10,8 @@ import { format } from 'date-fns';
 
 // Import Constants from routes
 import routes from 'app/navigation/routes';
+// New top bar only on the redesigned screens; the rest keep the original header.
+import stackScreenOptions from 'app/navigation/headerOptions';
 import PatientMedicalHistoryScreen from 'app/screens/PatientMedicalHistoryScreen';
 import PatientAllergyScreen from 'app/screens/PatientAllergyScreen';
 import PatientHolidayScreen from 'app/screens/PatientHolidayScreen';
@@ -79,6 +81,7 @@ function PatientsNavigator() {
         name={routes.PATIENT_PROFILE}
         component={PatientProfile}
         options={{
+          ...stackScreenOptions,
           headerShown: true,
           headerBackTitleVisible: false,
           title: 'Patient Profile',
@@ -88,6 +91,7 @@ function PatientsNavigator() {
         name={routes.PATIENT_INFORMATION}
         component={PatientInformationAccordion}
         options={{
+          ...stackScreenOptions,
           headerShown: true,
           headerBackTitleVisible: false,
           title: 'Patient Particulars',
@@ -265,6 +269,7 @@ function PatientsNavigator() {
         name={routes.EDIT_PATIENT_INFO}
         component={EditPatientInfoScreen}
         options={{
+          ...stackScreenOptions,
           headerShown: true,
           headerBackTitleVisible: false,
           title: 'Edit Patient Info',
@@ -274,6 +279,7 @@ function PatientsNavigator() {
         name={routes.EDIT_PATIENT_PREFERENCES}
         component={EditPatientPreferencesScreen}
         options={{
+          ...stackScreenOptions,
           headerShown: true,
           headerBackTitleVisible: false,
           title: 'Edit Patient Preferences',
@@ -283,6 +289,7 @@ function PatientsNavigator() {
         name={routes.EDIT_PATIENT_GUARDIAN}
         component={EditPatientGuardianScreen}
         options={{
+          ...stackScreenOptions,
           headerShown: true,
           headerBackTitleVisible: false,
           title: 'Edit Patient Guardian',
@@ -292,6 +299,7 @@ function PatientsNavigator() {
         name={routes.EDIT_PATIENT_SOCIALHIST}
         component={EditPatientSocialHistScreen}
         options={{
+          ...stackScreenOptions,
           headerShown: true,
           headerBackTitleVisible: false,
           title: 'Edit Patient Social History',

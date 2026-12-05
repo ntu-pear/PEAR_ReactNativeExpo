@@ -23,19 +23,19 @@ jest.mock('native-base', () => {
   };
 });
 jest.mock(
-  'app/components/input-components/RadioButtonsInput',
+  'app/components/redesign/RadioButtonsInput',
   () => () => null,
 );
-jest.mock('app/components/input-components/DateInputField', () => () => null);
+jest.mock('app/components/redesign/DateInputField', () => () => null);
 jest.mock(
-  'app/components/input-components/SelectionInputField',
+  'app/components/redesign/SelectionInputField',
   () => () => null,
 );
-jest.mock('app/components/input-components/InputField', () => (props) => {
+jest.mock('app/components/redesign/InputField', () => (props) => {
   const { TextInput } = require('react-native');
   return <TextInput testID={props.title} onChangeText={props.onChangeText} />;
 });
-jest.mock('app/components/AppButton', () => (props) => {
+jest.mock('app/components/redesign/AppButton', () => (props) => {
   const { TouchableOpacity } = require('react-native');
   return (
     <TouchableOpacity

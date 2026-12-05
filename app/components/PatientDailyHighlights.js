@@ -1,30 +1,51 @@
 // Base
 import React, { useState, useEffect, useCallback } from 'react';
 import {
+  Image,
   Modal,
   StyleSheet,
   Text,
+  TextInput,
   Pressable,
   View,
   TouchableOpacity,
 } from 'react-native';
-import { MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { FlatList, Icon } from 'native-base';
+import { FlatList } from 'native-base';
+import { format } from 'date-fns';
 
 // APIs
 import highlightApi from 'app/api/highlight';
 import patientApi from 'app/api/patient';
 
 // Configs
-import colors from 'app/config/colors';
 import { Platform } from 'react-native';
+import {
+  palette,
+  fonts,
+  radius,
+  shadow,
+  layout,
+  highlightTypeColors,
+} from 'app/config/theme';
 
 // Components
-import MessageDisplayCard from 'app/components/MessageDisplayCard';
-import SelectionInputField from 'app/components/input-components/SelectionInputField';
 import HighlightsCard from 'app/components/HighlightsCard';
-import SearchBar from './input-components/SearchBar';
+import Dropdown from 'app/components/ui/Dropdown';
+
+// Icon + colour per highlight type (design screen 08, ICONS.md)
+const TYPE_STYLE = {
+  All: ['format-list-bulleted', 'all'],
+  Prescription: ['file-document-outline', 'prescription'],
+  Medication: ['pill', 'medication'],
+  Allergy: ['alert-outline', 'allergy'],
+  ActivityExclusion: ['cancel', 'exclusion'],
+  Vital: ['heart-pulse', 'vital'],
+  Problem: ['alert-circle-outline', 'problem'],
+  MedicalHistory: ['file-outline', 'records'],
+};
+const typeKey = (value) => (Array.isArray(value) ? value[0] : value);
 
 function PatientDailyHighlights() {
   // State controlling whether modal is visible or not
@@ -43,16 +64,16 @@ function PatientDailyHighlights() {
   const [searchValue, setSearchValue] = useState('');
   const [filterValue, setFilterValue] = useState('All');
 
-  // new API v1 type values 
+  // new API v1 type values
   const [dropdownItems, setDropdownItems] = useState([
     { label: 'All', value: 'All' },
-    { label: 'New Prescription', value: 'Prescription' },
-    { label: 'New Medication', value: 'Medication' },
-    { label: 'New Allergy', value: 'Allergy' },
-    { label: 'New Activity Exclusion', value: 'ActivityExclusion' },
-    { label: 'New Abnormal Vital', value: ['Vital', 'AbnormalVital'] },
-    { label: 'New Problem', value: 'Problem' },
-    { label: 'New Medical Records', value: 'MedicalHistory' },
+    { label: 'New prescription', value: 'Prescription' },
+    { label: 'New medication', value: 'Medication' },
+    { label: 'New allergy', value: 'Allergy' },
+    { label: 'New activity exclusion', value: 'ActivityExclusion' },
+    { label: 'New abnormal vital', value: ['Vital', 'AbnormalVital'] },
+    { label: 'New problem', value: 'Problem' },
+    { label: 'New medical records', value: 'MedicalHistory' },
   ]);
 
   const navigation = useNavigation();
@@ -90,7 +111,7 @@ function PatientDailyHighlights() {
   const aggregateHighlightsByType = useCallback((highlights) => {
     return highlights.map((highlight) => {
       const aggregated = {};
-      
+
       highlight.highlights.forEach((h) => {
         if (!aggregated[h.highlightType]) {
           aggregated[h.highlightType] = { ...h, count: 1 };
@@ -125,33 +146,64 @@ function PatientDailyHighlights() {
 
       // Response is an array of highlights
       const allHighlights = Array.isArray(response.data) ? response.data : [];
-      
+
       // Filter out deleted highlights (staging can return "1", 1, "0", or 0)
-      const activeHighlights = allHighlights.filter(h => 
-        h.IsDeleted !== "1" && h.IsDeleted !== 1 && h.IsDeleted !== true
+      const activeHighlights = allHighlights.filter(
+        (h) => h.IsDeleted !== '1' && h.IsDeleted !== 1 && h.IsDeleted !== true,
       );
-      
+
       console.log('[HIGHLIGHTS] Active highlights:', activeHighlights.length);
 
       // Get unique patient IDs from highlights
-      const uniquePatientIds = [...new Set(activeHighlights.map(h => h.PatientId))];
+      const uniquePatientIds = [
+        ...new Set(activeHighlights.map((h) => h.PatientId)),
+      ];
 
       // Use Promise.allSettled for better error handling
       const patientDetailsResponses = await Promise.allSettled(
-        uniquePatientIds.map(id => patientApi.readPatientV1(id))
+        uniquePatientIds.map((id) => patientApi.readPatientV1(id)),
       );
-      
+
       const patientDetailsMap = {};
       patientDetailsResponses.forEach((result, index) => {
-        if (result.status === 'fulfilled' && result.value.ok && result.value.data) {
+        if (
+          result.status === 'fulfilled' &&
+          result.value.ok &&
+          result.value.data
+        ) {
           const patientId = uniquePatientIds[index];
           const p = result.value.data.data || result.value.data;
-          
-          const firstName = pickFirstFrom(p, 'firstname', 'firstName', 'givenname', 'givenName');
-          const lastName = pickFirstFrom(p, 'lastname', 'lastName', 'familyname', 'familyName', 'surname');
-          const preferred = pickFirstFrom(p, 'preferredName', 'preferredname', 'nickname');
-          const fullName = pickFirstFrom(p, 'name', 'fullname', 'fullName', 'displayname', 'displayName');
-          
+
+          const firstName = pickFirstFrom(
+            p,
+            'firstname',
+            'firstName',
+            'givenname',
+            'givenName',
+          );
+          const lastName = pickFirstFrom(
+            p,
+            'lastname',
+            'lastName',
+            'familyname',
+            'familyName',
+            'surname',
+          );
+          const preferred = pickFirstFrom(
+            p,
+            'preferredName',
+            'preferredname',
+            'nickname',
+          );
+          const fullName = pickFirstFrom(
+            p,
+            'name',
+            'fullname',
+            'fullName',
+            'displayname',
+            'displayName',
+          );
+
           let displayName = '';
           if (preferred) {
             displayName = preferred;
@@ -164,7 +216,7 @@ function PatientDailyHighlights() {
           } else if (lastName) {
             displayName = lastName;
           }
-          
+
           patientDetailsMap[patientId] = {
             firstName,
             lastName,
@@ -178,44 +230,46 @@ function PatientDailyHighlights() {
         const patientId = h.PatientId;
         if (!acc[patientId]) {
           const patientDetails = patientDetailsMap[patientId] || {};
-          const patientName = patientDetails.displayName || `Patient ${patientId}`;
-          
+          const patientName =
+            patientDetails.displayName || `Patient ${patientId}`;
+
           acc[patientId] = {
             patientInfo: {
               patientId,
               patientName,
               patientPhoto: patientDetails.photo || null,
             },
-            highlights: []
+            highlights: [],
           };
         }
-        
+
         // Transform staging API response to UI format
         // Staging API provides: HighlightTypeId, HighlightText, highlight_type_code, highlight_type_name
         // UI expects: highlightType (string), highlightJson (JSON string)
-        
+
         // Map staging type codes to UI type strings
         const stagingTypeToUIType = {
-          'VITAL': 'Vital',
-          'ABNORMAL_VITAL': 'AbnormalVital',
-          'PRESCRIPTION': 'Prescription',
-          'MEDICATION': 'Medication',
-          'ALLERGY': 'Allergy',
-          'ACTIVITY_EXCLUSION': 'ActivityExclusion',
-          'PROBLEM': 'Problem',
-          'MEDICAL_HISTORY': 'MedicalHistory',
+          VITAL: 'Vital',
+          ABNORMAL_VITAL: 'AbnormalVital',
+          PRESCRIPTION: 'Prescription',
+          MEDICATION: 'Medication',
+          ALLERGY: 'Allergy',
+          ACTIVITY_EXCLUSION: 'ActivityExclusion',
+          PROBLEM: 'Problem',
+          MEDICAL_HISTORY: 'MedicalHistory',
         };
-        
-        const highlightType = stagingTypeToUIType[h.highlight_type_code?.toUpperCase()] 
-          || h.highlight_type_name 
-          || 'Highlight';
-        
+
+        const highlightType =
+          stagingTypeToUIType[h.highlight_type_code?.toUpperCase()] ||
+          h.highlight_type_name ||
+          'Highlight';
+
         // Wrap HighlightText in JSON format for consistent parsing in UI components
         const highlightJson = JSON.stringify({
           text: h.HighlightText || '',
-          ...(h.additional_fields || {})
+          ...(h.additional_fields || {}),
         });
-        
+
         acc[patientId].highlights.push({
           highlightID: h.Id,
           highlightType: highlightType,
@@ -224,13 +278,13 @@ function PatientDailyHighlights() {
           startDate: h.CreatedDate,
           endDate: h.ModifiedDate,
         });
-        
+
         return acc;
       }, {});
 
       const transformedData = Object.values(groupedByPatient);
       const aggregatedData = aggregateHighlightsByType(transformedData);
-      
+
       setHighlightsData(aggregatedData);
       setFilteredData(aggregatedData);
       setIsLoading(false);
@@ -254,12 +308,12 @@ function PatientDailyHighlights() {
     );
 
     let dataAfterFilter = highlightsData;
-    
+
     if (filterValue && filterValue !== 'All' && filterValue.length > 0) {
-      const filterArray = Array.isArray(filterValue) 
+      const filterArray = Array.isArray(filterValue)
         ? filterValue.flat()
         : [filterValue];
-      
+
       dataAfterFilter = highlightsData.filter((item) =>
         item.highlights.some((h) => filterArray.includes(h.highlightType)),
       );
@@ -292,25 +346,38 @@ function PatientDailyHighlights() {
         message = 'This information could not be loaded. Please try again.';
       }
     }
-    // Display message when there are no new highlights
+    // Empty state: original pear logo + message (design screen 07)
     return (
-      <MessageDisplayCard
-        accessibilityLabel="Text"
-        TextMessage={isError ? message : 'Nothing to highlight today'}
-        topPaddingSize={'32%'}
-      />
+      <View style={styles.empty} accessibilityLabel="Text">
+        {isError ? null : (
+          <Image
+            source={require('../assets/pear_v2.png')}
+            style={styles.emptyLogo}
+            resizeMode="contain"
+          />
+        )}
+        <Text style={[styles.emptyText, isError ? styles.emptyError : null]}>
+          {isError ? message : 'Nothing to highlight today'}
+        </Text>
+      </View>
     );
   }, [isLoading, isError, statusCode]);
 
-  const renderHighlightItem = useCallback(({ item }) => (
-    <HighlightsCard
-      item={item}
-      navigation={navigation}
-      setModalVisible={setModalVisible}
-    />
-  ), [navigation]);
+  const renderHighlightItem = useCallback(
+    ({ item }) => (
+      <HighlightsCard
+        item={item}
+        navigation={navigation}
+        setModalVisible={setModalVisible}
+      />
+    ),
+    [navigation],
+  );
 
-  const keyExtractor = useCallback((item) => String(item.patientInfo.patientId), []);
+  const keyExtractor = useCallback(
+    (item) => String(item.patientInfo.patientId),
+    [],
+  );
 
   const closeModal = useCallback(() => {
     setModalVisible(false);
@@ -329,70 +396,85 @@ function PatientDailyHighlights() {
       <TouchableOpacity
         onPress={openModal}
         testID={'highlightsButton'}
-        style={{ flexDirection: 'row' }}
+        style={styles.trigger}
+        accessibilityRole="button"
+        accessibilityLabel="Daily Highlights"
       >
-        <Icon
-          as={<MaterialIcons name="announcement" />}
-          size={10}
-          color={colors.black}
-        />
+        {/* Feedback icon (dark speech bubble with "!") opens Daily Highlights */}
+        <MaterialIcons name="feedback" size={26} color={palette.text2} />
         {highlightsData.length > 0 ? (
           <View style={styles.iconNumber}>
-            <Text
-              style={{ color: colors.white, fontSize: 11, fontWeight: '700' }}
-            >
-              {highlightsData.length}
-            </Text>
+            <Text style={styles.iconNumberText}>{highlightsData.length}</Text>
           </View>
         ) : null}
       </TouchableOpacity>
       <Modal
-        animationType="slide"
+        animationType="fade"
         transparent={true}
         visible={modalVisible}
         onRequestClose={closeModal}
+        statusBarTranslucent
         testID="highlightsModal"
       >
-        <Pressable 
-          style={styles.centeredView}
-          onPress={closeModal}
-        >
-          <Pressable 
+        <Pressable style={styles.centeredView} onPress={closeModal}>
+          <Pressable
             style={styles.modalView}
             onPress={(e) => e.stopPropagation()}
           >
-            <Text style={styles.modalHeaderText}>
-              Patients Daily Highlights
-            </Text>
-            <Pressable
-              style={styles.buttonClose}
-              onPress={closeModal}
-              testID="highlightsCloseButton"
-            >
-              <MaterialCommunityIcons
-                name="close"
-                size={Platform.OS === 'web' ? 42 : 20}
-              />
-            </Pressable>
+            <View style={styles.header}>
+              <View style={styles.headerText}>
+                <Text style={styles.modalHeaderText}>Daily Highlights</Text>
+                <Text style={styles.modalDate}>
+                  {format(new Date(), 'EEE, d MMM yyyy')}
+                </Text>
+              </View>
+              <Pressable
+                style={styles.buttonClose}
+                onPress={closeModal}
+                testID="highlightsCloseButton"
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+              >
+                <MaterialIcons name="close" size={22} color={palette.text2} />
+              </Pressable>
+            </View>
             <View style={styles.searchBarDropDownView}>
-              <View style={styles.flex}>
-                <SearchBar
+              <View style={[styles.flex, styles.search]}>
+                <MaterialIcons name="search" size={20} color={palette.muted} />
+                <TextInput
+                  style={styles.searchInput}
                   value={searchValue}
                   onChangeText={setSearchValue}
+                  placeholder="Search"
+                  placeholderTextColor={palette.muted}
+                  autoCapitalize="none"
+                  autoCorrect={false}
                 />
               </View>
-              <View style={styles.flex}>
-                <SelectionInputField
-                  showTitle={false}
-                  value={filterValue}
-                  dataArray={dropdownItems}
-                  onDataChange={setFilterValue}
-                  placeholder={'Select Filter'}
-                />
-              </View>
+              <View style={styles.flexGap} />
+              <Dropdown
+                testID="dropdownPicker"
+                style={[styles.flex, styles.typeSelect]}
+                value={filterValue}
+                options={dropdownItems.map((item) => {
+                  const [icon, colorKey] =
+                    TYPE_STYLE[typeKey(item.value)] || TYPE_STYLE.All;
+                  const c = highlightTypeColors[colorKey];
+                  return {
+                    ...item,
+                    icon,
+                    iconBg: c.bg,
+                    iconColor: c.fg,
+                  };
+                })}
+                onChange={setFilterValue}
+                placeholder="Select Filter"
+              />
             </View>
             <FlatList
               w="100%"
+              style={styles.list}
+              contentContainerStyle={styles.listContent}
               showsVerticalScrollIndicator={true}
               data={filteredData}
               keyExtractor={keyExtractor}
@@ -419,65 +501,106 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: palette.scrim,
+    padding: 24,
   },
   modalView: {
-    margin: 20,
-    backgroundColor: colors.white,
-    borderRadius: 20,
-    padding: 15,
-    alignItems: 'center',
-    height: Platform.OS === 'web' ? '60%' : '70%',
-    width: Platform.OS === 'web' ? '65%' : '90%',
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 5,
+    backgroundColor: palette.surface,
+    borderRadius: radius.dialog,
+    padding: 28,
+    height: Platform.OS === 'web' ? '70%' : '66%',
+    width: Platform.OS === 'web' ? '65%' : '76%',
+    maxWidth: 760,
+    ...shadow.dialog,
   },
+  header: { flexDirection: 'row', alignItems: 'flex-start' },
+  headerText: { flex: 1, paddingRight: 12 },
   buttonClose: {
-    padding: 10,
-    alignSelf: 'flex-end',
-    position: 'absolute',
-    zIndex: 10,
+    width: layout.touchTarget,
+    height: layout.touchTarget,
+    borderRadius: 12,
+    backgroundColor: palette.fieldFill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   modalHeaderText: {
-    marginBottom: 15,
-    marginTop: 10,
-    textAlign: 'center',
-    fontSize: Platform.OS === 'web' ? 18 : 25,
+    fontFamily: fonts.bold,
+    fontSize: 22,
+    color: palette.text,
   },
-  modalText: {
-    marginTop: Platform.OS === 'web' ? 24 : 15,
-    marginLeft: 10,
-    fontSize: Platform.OS === 'web' ? 18 : null,
-    textAlign: Platform.OS === 'web' ? 'center' : null,
-  },
-  modalErrorText: {
-    color: colors.red,
+  modalDate: {
+    fontFamily: fonts.regular,
+    fontSize: 14,
+    color: palette.text3,
+    marginTop: 8,
   },
   searchBarDropDownView: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
     width: '100%',
+    marginTop: 20,
     zIndex: 1,
-    justifyContent: 'space-between',
   },
-  flex: {
-    flex: 0.49,
+  flex: { flex: 1 },
+  flexGap: { width: 12 },
+  search: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: layout.inputHeight - 4,
+    borderRadius: radius.input,
+    backgroundColor: palette.fieldFill,
+    paddingHorizontal: 14,
+  },
+  searchInput: {
+    flex: 1,
+    marginLeft: 10,
+    fontFamily: fonts.regular,
+    fontSize: 15,
+    color: palette.text,
+  },
+  typeSelect: { marginBottom: 0 },
+  list: {
+    flex: 1,
+    marginTop: 20,
+    borderRadius: radius.card,
+    backgroundColor: palette.background,
+  },
+  listContent: { flexGrow: 1, padding: 12 },
+  empty: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 48,
+  },
+  emptyLogo: {
+    width: 84,
+    height: 126,
+    tintColor: palette.text2,
+    marginBottom: 16,
+  },
+  emptyText: { fontFamily: fonts.semibold, fontSize: 20, color: palette.text },
+  emptyError: { fontSize: 16, color: palette.danger, textAlign: 'center' },
+  trigger: {
+    width: layout.touchTarget,
+    height: layout.touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconNumberText: {
+    color: palette.white,
+    fontSize: 10,
+    fontFamily: fonts.bold,
   },
   iconNumber: {
-    borderRadius: 27,
-    height: 27,
-    width: 27,
-    backgroundColor: colors.red,
-    borderColor: colors.white,
-    borderWidth: 3,
+    borderRadius: 11,
+    height: 22,
+    minWidth: 22,
+    backgroundColor: palette.now,
+    borderColor: palette.white,
+    borderWidth: 2,
     position: 'absolute',
-    top: -11,
-    right: -12,
+    top: 0,
+    right: -2,
     alignItems: 'center',
     justifyContent: 'center',
   },

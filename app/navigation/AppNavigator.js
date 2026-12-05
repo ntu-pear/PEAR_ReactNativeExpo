@@ -3,8 +3,8 @@ import React from 'react';
 import { Platform } from 'react-native';
 import { View } from 'native-base';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import colors from 'app/config/colors';
+import { MaterialIcons } from '@expo/vector-icons';
+import { palette, fonts, layout } from 'app/config/theme';
 // Navigations
 import routes from 'app/navigation/routes';
 import DashboardNavigator from 'app/navigation/DashboardNavigator';
@@ -38,11 +38,22 @@ function hideBottomTabOnSpecificRoute(route) {
 
 // Tablet emulator 3-button / gesture nav sits under the default tab bar, so
 // Notifications (and nearby tabs) were dispatching Android Home/Back.
+// Redesign: 78 high, white, top border (CLAUDE.md "Bottom bar"); the Android
+// lift above is kept on top of that height.
+const androidLift = Platform.OS === 'android' ? 40 : 0;
 const liftedTabBarStyle = {
-  height: Platform.OS === 'android' ? 104 : 56,
-  paddingBottom: Platform.OS === 'android' ? 40 : 0,
-  paddingTop: Platform.OS === 'android' ? 8 : 0,
+  height: layout.bottomBarHeight + androidLift,
+  paddingBottom: androidLift,
+  paddingTop: 0,
+  backgroundColor: palette.surface,
+  borderTopWidth: 1,
+  borderTopColor: palette.border,
 };
+
+const tabIcon =
+  (name) =>
+  ({ color }) =>
+    <MaterialIcons name={name} color={color} size={24} />;
 
 // Refer to this for configuration: https://reactnavigation.org/docs/bottom-tab-navigator
 function AppNavigator() {
@@ -55,7 +66,14 @@ function AppNavigator() {
       <Tab.Navigator
         screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: colors.pink,
+          tabBarActiveTintColor: palette.navActive,
+          tabBarInactiveTintColor: palette.muted,
+          tabBarLabelPosition: 'beside-icon',
+          tabBarLabelStyle: {
+            fontFamily: fonts.regular,
+            fontSize: 15,
+            marginLeft: 12,
+          },
           tabBarStyle: liftedTabBarStyle,
         }}
       >
@@ -64,13 +82,7 @@ function AppNavigator() {
           component={DashboardNavigator}
           options={{
             tabBarTestID: 'Dashboard_Tab',
-            tabBarIcon: ({ color, size }) => (
-              <MaterialCommunityIcons
-                name="view-dashboard-outline"
-                color={color}
-                size={size}
-              />
-            ),
+            tabBarIcon: tabIcon('dashboard'),
           }}
         />
         <Tab.Screen
@@ -83,13 +95,7 @@ function AppNavigator() {
               ...(hideBottomTabOnSpecificRoute(route) || {}),
             },
             headerShown: false,
-            tabBarIcon: ({ color, size }) => (
-              <MaterialCommunityIcons
-                name="bell-outline"
-                color={color}
-                size={size}
-              />
-            ),
+            tabBarIcon: tabIcon('notifications-none'),
           })}
         />
         <Tab.Screen
@@ -97,13 +103,7 @@ function AppNavigator() {
           component={PatientsNavigator}
           options={{
             tabBarTestID: 'Patients_Tab',
-            tabBarIcon: ({ color, size }) => (
-              <MaterialCommunityIcons
-                name="account-group-outline"
-                color={color}
-                size={size}
-              />
-            ),
+            tabBarIcon: tabIcon('people-outline'),
           }}
           screenOptions={{ unmountOnBlur: true }}
         />
@@ -112,13 +112,7 @@ function AppNavigator() {
           component={ConfigNavigator}
           options={{
             tabBarTestID: 'Config_Tab',
-            tabBarIcon: ({ color, size }) => (
-              <MaterialCommunityIcons
-                name="cog-outline"
-                color={color}
-                size={size}
-              />
-            ),
+            tabBarIcon: tabIcon('settings'),
           }}
         />
         <Tab.Screen
@@ -131,13 +125,7 @@ function AppNavigator() {
               ...(hideBottomTabOnSpecificRoute(route) || {}),
             },
             tabBarTestID: 'Account_Tab',
-            tabBarIcon: ({ color, size }) => (
-              <MaterialCommunityIcons
-                name="account-circle-outline"
-                color={color}
-                size={size}
-              />
-            ),
+            tabBarIcon: tabIcon('account-circle'),
           })}
         />
       </Tab.Navigator>

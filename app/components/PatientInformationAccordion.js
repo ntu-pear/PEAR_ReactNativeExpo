@@ -13,7 +13,7 @@ import React, {
 } from 'react';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import Icon from 'react-native-vector-icons/FontAwesome';
+import { MaterialIcons } from '@expo/vector-icons';
 
 // Hooks
 import useGetSelectionOptions from 'app/hooks/useGetSelectionOptions';
@@ -25,11 +25,11 @@ import requestDeadline from 'app/utility/requestDeadline';
 
 // Configurations
 import routes from 'app/navigation/routes';
-import colors from 'app/config/colors';
-import typography from 'app/config/typography';
+import { palette, fonts } from 'app/config/theme';
 
 // Components
-import InformationCard from 'app/components/InformationCard';
+import InformationCard from 'app/components/redesign/InformationCard';
+import PatientAboutList from 'app/components/PatientAboutList';
 
 // Helper functions (defined outside component to avoid recreation)
 const pick = (...vals) => {
@@ -87,6 +87,13 @@ function PatientInformationAccordion({
   onRetry,
   onLoadGuardian,
   onLoadSocialHistory,
+  // Split layout (design 15-19): the profile screen shows the About rows
+  // (PatientAboutList) in its left panel and this component's section cards on
+  // the right. Pass activeSections + onActiveSectionsChange to control which
+  // section is open, and showList={false} to hide the built-in rows.
+  activeSections: controlledSections,
+  onActiveSectionsChange,
+  showList = true,
 }) {
   const navigation = useNavigation();
   const { user } = useContext(AuthContext) || {};
@@ -94,7 +101,8 @@ function PatientInformationAccordion({
     String(user?.roleName || user?.role || '').toUpperCase() === 'SUPERVISOR';
 
   // Only state that truly needs to be stateful
-  const [activeSections, setActiveSections] = useState([]);
+  const [ownSections, setOwnSections] = useState([]);
+  const activeSections = controlledSections ?? ownSections;
   const [unMaskedPatientNRIC, setUnMaskedPatientNRIC] = useState({
     patientId: null,
     value: '',
@@ -551,10 +559,14 @@ function PatientInformationAccordion({
     ],
   );
 
-  const handleOnChange = useCallback((newSections) => {
-    // Preserve the reader's position when expanding or collapsing a section.
-    setActiveSections(newSections);
-  }, []);
+  const handleOnChange = useCallback(
+    (newSections) => {
+      // Preserve the reader's position when expanding or collapsing a section.
+      if (controlledSections === undefined) setOwnSections(newSections);
+      onActiveSectionsChange?.(newSections);
+    },
+    [controlledSections, onActiveSectionsChange],
+  );
 
   const getUnmaskedNRIC = useCallback(
     (title) => {
@@ -575,22 +587,6 @@ function PatientInformationAccordion({
   );
 
   // Memoized render functions
-  const renderHeader = useCallback((section, _, isActive) => {
-    return (
-      <View
-        testID={`accordion_${section.title.replace(/\s+/g, '_')}_header`}
-        style={styles.accordHeader}
-      >
-        <Text style={styles.accordTitle}>{section.title}</Text>
-        <Icon
-          name={isActive ? 'chevron-up' : 'chevron-down'}
-          size={30}
-          color={colors.white}
-        />
-      </View>
-    );
-  }, []);
-
   const renderContent = useCallback(
     (section) => {
       const loading =
@@ -608,7 +604,10 @@ function PatientInformationAccordion({
       if (loading || error) {
         return (
           <View style={styles.accordBody}>
-            <Text accessibilityRole={error ? 'alert' : undefined}>
+            <Text
+              style={styles.status}
+              accessibilityRole={error ? 'alert' : undefined}
+            >
               {loading ? `Loading ${section.title.toLowerCase()}...` : error}
             </Text>
             {error && onRetry ? (
@@ -672,34 +671,48 @@ function PatientInformationAccordion({
     ],
   );
 
+  const list = (
+    <PatientAboutList
+      titles={sections.map((section) => section.title)}
+      activeSections={activeSections}
+      onChange={handleOnChange}
+    />
+  );
+
+  const panels = sections.map((section, index) => {
+    const expanded = activeSections.includes(index);
+    return (
+      /* Async responses must grow naturally, without a cached animation height. */
+      <View
+        key={section.title}
+        testID={`accordion_section_${index}`}
+        style={expanded ? undefined : styles.collapsedContent}
+        accessibilityElementsHidden={!expanded}
+        importantForAccessibility={expanded ? 'auto' : 'no-hide-descendants'}
+      >
+        <TouchableOpacity
+          style={styles.backLink}
+          onPress={() => handleOnChange([])}
+          accessibilityRole="button"
+          accessibilityLabel="Back to overview"
+          testID={`accordion_section_${index}_back`}
+        >
+          <MaterialIcons
+            name="chevron-left"
+            size={24}
+            color={palette.primaryStrong}
+          />
+          <Text style={styles.backText}>Back to overview</Text>
+        </TouchableOpacity>
+        {renderContent(section)}
+      </View>
+    );
+  });
+
   return (
     <View>
-      {sections.map((section, index) => {
-        const expanded = activeSections.includes(index);
-        return (
-          <View key={section.title} style={styles.accordContainer}>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel={section.title}
-              accessibilityState={{ expanded }}
-              onPress={() => handleOnChange(expanded ? [] : [index])}
-            >
-              {renderHeader(section, index, expanded)}
-            </TouchableOpacity>
-            {/* Async responses must grow naturally, without a cached animation height. */}
-            <View
-              testID={`accordion_section_${index}`}
-              style={expanded ? undefined : styles.collapsedContent}
-              accessibilityElementsHidden={!expanded}
-              importantForAccessibility={
-                expanded ? 'auto' : 'no-hide-descendants'
-              }
-            >
-              {renderContent(section)}
-            </View>
-          </View>
-        );
-      })}
+      {showList ? list : null}
+      {panels}
     </View>
   );
 }
@@ -708,26 +721,27 @@ const styles = StyleSheet.create({
   collapsedContent: {
     display: 'none',
   },
-  accordContainer: {
-    paddingBottom: 4,
-  },
-  accordHeader: {
-    padding: 12,
-    color: '#eee',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    backgroundColor: colors.green,
-  },
-  accordTitle: {
-    fontSize: 30,
-    paddingTop: 15,
-    fontWeight: 'bold',
-    color: colors.white,
-    marginHorizontal: '2%',
-  },
   accordBody: {
-    padding: 12,
-    fontFamily: typography.baseFontFamily,
+    paddingVertical: 4,
+  },
+  status: {
+    fontFamily: fonts.regular,
+    fontSize: 17,
+    color: palette.text3,
+    marginBottom: 12,
+  },
+  backLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    minHeight: 44,
+    marginBottom: 8,
+  },
+  backText: {
+    fontFamily: fonts.semibold,
+    fontSize: 17,
+    color: palette.primaryStrong,
+    marginLeft: 4,
   },
 });
 

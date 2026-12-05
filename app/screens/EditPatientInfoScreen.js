@@ -6,13 +6,12 @@ import React, {
   useRef,
   useContext,
 } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
-import { Box, VStack, FlatList, Text } from 'native-base';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 
 // Configurations
 import routes from 'app/navigation/routes';
-import colors from 'app/config/colors';
+import { palette, fonts } from 'app/config/theme';
 import AuthContext from 'app/auth/context';
 import { currentUserId } from 'app/utility/medicationAdminister';
 import { buildPatientInfoUpdate } from 'app/utility/patientFieldPolicy';
@@ -22,11 +21,12 @@ import requestDeadline from 'app/utility/requestDeadline';
 import client, { PATIENT_V1_BASE } from 'app/api/client';
 
 // Components
-import RadioButtonInput from 'app/components/input-components/RadioButtonsInput';
-import DateInputField from 'app/components/input-components/DateInputField';
-import InputField from 'app/components/input-components/InputField';
-import SelectionInputField from 'app/components/input-components/SelectionInputField';
-import AppButton from 'app/components/AppButton';
+import RadioButtonInput from 'app/components/redesign/RadioButtonsInput';
+import DateInputField from 'app/components/redesign/DateInputField';
+import InputField from 'app/components/redesign/InputField';
+import AppButton from 'app/components/redesign/AppButton';
+import FormCard, { FormRow } from 'app/components/ui/FormCard';
+import PrimaryButton from 'app/components/ui/PrimaryButton';
 
 // Utilities
 import { parseSelectOptions } from 'app/utility/miscFunctions';
@@ -350,138 +350,137 @@ function EditPatientInfoScreen(props) {
     }
   };
 
+  const displayName =
+    [formData.FirstName, formData.LastName].filter(Boolean).join(' ') ||
+    formData.PreferredName ||
+    '';
+
+  // Design screen 20: centred card, two-column form, segmented toggles,
+  // CANCEL (red outline) + SAVE bottom-right. Only the fields this app lets
+  // staff edit are shown; the rest stay with the system administrator.
   return (
-    <FlatList
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
-      contentContainerStyle={{ paddingBottom: 32 }}
-      data={[0]}
-      renderItem={() => (
-        <Box alignItems="center">
-          <Box w="100%">
-            <VStack>
-              <View style={styles.formContainer}>
-                <InputField
-                  isRequired
-                  title="Address"
-                  dataType="address"
-                  value={formData.Address}
-                  onChangeText={(t) =>
-                    handleFormData('Address')((t ?? '').toString())
-                  }
-                  onEndEditing={handleAddrError}
-                />
+    <FormCard
+      title={displayName || 'Patient information'}
+      avatarName={formData.PreferredName || displayName || '--'}
+      footerNote={
+        <>
+          <Text style={styles.noteText}>
+            To edit other information, please contact the system administrator.
+          </Text>
+          {saveUncertain && (
+            <Text style={styles.redText}>
+              Reopen the patient to confirm the save before trying again.
+            </Text>
+          )}
+        </>
+      }
+      actions={
+        <>
+          <PrimaryButton
+            title="CANCEL"
+            variant="cancel"
+            onPress={() => navigation.goBack()}
+            style={styles.actionButton}
+          />
+          <View style={styles.actionGap} />
+          <AppButton
+            title="Save"
+            color="green"
+            onPress={submitForm}
+            isDisabled={isInputErrors || isSaving || saveUncertain}
+            style={styles.actionButton}
+          />
+        </>
+      }
+    >
+      <InputField
+        isRequired
+        title="Address"
+        dataType="address"
+        value={formData.Address}
+        onChangeText={(t) => handleFormData('Address')((t ?? '').toString())}
+        onEndEditing={handleAddrError}
+      />
 
-                <InputField
-                  title="Temporary Address"
-                  value={formData.TempAddress}
-                  dataType="address"
-                  onChangeText={(t) =>
-                    handleFormData('TempAddress')((t ?? '').toString())
-                  }
-                  onEndEditing={handleTempAddrError}
-                />
+      <InputField
+        title="Temporary address"
+        value={formData.TempAddress}
+        dataType="address"
+        onChangeText={(t) =>
+          handleFormData('TempAddress')((t ?? '').toString())
+        }
+        onEndEditing={handleTempAddrError}
+      />
 
-                <InputField
-                  title={'Home Telephone No.'}
-                  value={formData.HomeNo}
-                  onChangeText={handleFormData('HomeNo')}
-                  onEndEditing={handleHomeNoError}
-                  dataType={'home phone'}
-                  keyboardType="numeric"
-                  maxLength={8}
-                />
+      <FormRow>
+        <InputField
+          title={'Home telephone no.'}
+          value={formData.HomeNo}
+          onChangeText={handleFormData('HomeNo')}
+          onEndEditing={handleHomeNoError}
+          dataType={'home phone'}
+          keyboardType="numeric"
+          maxLength={8}
+        />
+        <InputField
+          title={'Mobile no.'}
+          value={formData.HandphoneNo}
+          onChangeText={handleFormData('HandphoneNo')}
+          onEndEditing={handleMobileNoError}
+          dataType={'mobile phone'}
+          keyboardType="numeric"
+          maxLength={8}
+        />
+      </FormRow>
 
-                <InputField
-                  title={'Mobile No.'}
-                  value={formData.HandphoneNo}
-                  onChangeText={handleFormData('HandphoneNo')}
-                  onEndEditing={handleMobileNoError}
-                  dataType={'mobile phone'}
-                  keyboardType="numeric"
-                  maxLength={8}
-                />
+      <FormRow>
+        <DateInputField
+          isRequired
+          title={'Start date'}
+          value={formData.StartDate ? new Date(formData.StartDate) : null}
+          hideDayOfWeek={true}
+          handleFormData={handleFormData('StartDate')}
+          onEndEditing={handleJoiningError}
+        />
+        <DateInputField
+          title={'End date'}
+          value={
+            !formData.EndDate ||
+            formData.EndDate === '1970-01-01T00:00:00' ||
+            formData.EndDate === '1970-01-01T00:00:00Z' ||
+            formData.EndDate === '1970-01-01T00:00:000Z'
+              ? null
+              : new Date(formData.EndDate)
+          }
+          handleFormData={handleFormData('EndDate')}
+          hideDayOfWeek={true}
+          onEndEditing={handleLeavingError}
+          allowNull
+        />
+      </FormRow>
 
-                <SelectionInputField
-                  title={'Privacy Level'}
-                  value={
-                    formData.PrivacyLevel
-                      ? parseInt(formData.PrivacyLevel)
-                      : null
-                  }
-                  onDataChange={(selectedValue) => {
-                    handleFormData('PrivacyLevel')(selectedValue.toString());
-                  }}
-                  dataArray={privacyLevelOptions}
-                  placeholder="Not set"
-                />
+      <FormRow>
+        <RadioButtonInput
+          isRequired
+          title={'Respite care'}
+          value={formData.IsRespiteCare}
+          onChangeData={handleFormData('IsRespiteCare')}
+          dataArray={listOfRespiteCare}
+          onEndEditing={handleRespiteError}
+        />
+        <View />
+      </FormRow>
 
-                <RadioButtonInput
-                  isRequired
-                  title={'Respite Care'}
-                  value={formData.IsRespiteCare}
-                  onChangeData={handleFormData('IsRespiteCare')}
-                  dataArray={listOfRespiteCare}
-                  onEndEditing={handleRespiteError}
-                />
-
-                <View style={styles.dateSelectionContainer}>
-                  <DateInputField
-                    isRequired
-                    title={'Start Date'}
-                    value={
-                      formData.StartDate ? new Date(formData.StartDate) : null
-                    }
-                    hideDayOfWeek={true}
-                    handleFormData={handleFormData('StartDate')}
-                    onEndEditing={handleJoiningError}
-                  />
-                </View>
-
-                <View style={styles.dateSelectionContainer}>
-                  <DateInputField
-                    title={'End Date'}
-                    value={
-                      !formData.EndDate ||
-                      formData.EndDate === '1970-01-01T00:00:00' ||
-                      formData.EndDate === '1970-01-01T00:00:00Z' ||
-                      formData.EndDate === '1970-01-01T00:00:000Z'
-                        ? null
-                        : new Date(formData.EndDate)
-                    }
-                    handleFormData={handleFormData('EndDate')}
-                    hideDayOfWeek={true}
-                    onEndEditing={handleLeavingError}
-                    allowNull
-                    centerDate
-                  />
-                </View>
-
-                <Text style={styles.redText}>
-                  Note: To edit other information, please contact system
-                  administrator.
-                </Text>
-              </View>
-              {saveUncertain && (
-                <Text style={styles.redText}>
-                  Reopen the patient to confirm the save before trying again.
-                </Text>
-              )}
-              <View style={styles.saveButtonContainer}>
-                <Box width="100%" maxWidth={760} px={4}>
-                  <AppButton
-                    title="Save"
-                    color="green"
-                    onPress={submitForm}
-                    isDisabled={isInputErrors || isSaving || saveUncertain}
-                  />
-                </Box>
-              </View>
-            </VStack>
-          </Box>
-        </Box>
-      )}
-    />
+      {/* Privacy level: segmented toggle; "Not set" until one is chosen. */}
+      <RadioButtonInput
+        title={'Privacy level'}
+        value={formData.PrivacyLevel ? parseInt(formData.PrivacyLevel) : null}
+        onChangeData={(selectedValue) => {
+          handleFormData('PrivacyLevel')(selectedValue.toString());
+        }}
+        dataArray={privacyLevelOptions}
+      />
+    </FormCard>
   );
 }
 
@@ -490,32 +489,20 @@ EditPatientInfoScreen.defaultProps = {
 };
 
 const styles = StyleSheet.create({
-  formContainer: {
-    flex: 1,
-    alignItems: 'flex-start',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    width: '100%',
-    maxWidth: 760,
-    alignSelf: 'center',
-    marginBottom: 20,
-  },
-  dateSelectionContainer: {
-    width: '100%',
-  },
-  saveButtonContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 20,
+  noteText: {
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    color: palette.muted,
   },
   redText: {
-    marginTop: 12,
-    marginBottom: 16,
+    marginTop: 8,
     lineHeight: 20,
-    alignSelf: 'center',
-    color: colors.red,
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    color: palette.danger,
   },
+  actionButton: { minWidth: 124, marginVertical: 0 },
+  actionGap: { width: 12 },
 });
 
 export default EditPatientInfoScreen;

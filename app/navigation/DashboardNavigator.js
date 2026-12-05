@@ -19,6 +19,8 @@ import DoctorNoteScreen from 'app/screens/DoctorNoteScreen';
 
 // Import Constants from Routes
 import routes from 'app/navigation/routes';
+// New top bar only on the redesigned screens; the rest keep the original header.
+import stackScreenOptions from 'app/navigation/headerOptions';
 import PatientDailyHighlights from 'app/components/PatientDailyHighlights';
 import EditPatientSocialHistScreen from 'app/screens/EditPatientSocialHistScreen';
 import EditPatientGuardianScreen from 'app/screens/EditPatientGuardianScreen';
@@ -39,6 +41,7 @@ function DashboardNavigator() {
         name={routes.DASHBOARD_SCREEN}
         component={DashboardScreen}
         options={{
+          ...stackScreenOptions,
           headerRight: () => <PatientDailyHighlights />,
         }}
       />
@@ -46,6 +49,7 @@ function DashboardNavigator() {
         name={routes.PATIENT_PROFILE}
         component={PatientProfile}
         options={{
+          ...stackScreenOptions,
           headerShown: true,
           headerBackTitleVisible: false,
           title: 'Patient Profile',
@@ -55,6 +59,7 @@ function DashboardNavigator() {
         name={routes.PATIENT_INFORMATION}
         component={PatientInformationAccordion}
         options={{
+          ...stackScreenOptions,
           headerShown: true,
           headerBackTitleVisible: false,
           title: 'Patient Information',
@@ -181,6 +186,7 @@ function DashboardNavigator() {
         name={routes.EDIT_PATIENT_INFO}
         component={EditPatientInfoScreen}
         options={{
+          ...stackScreenOptions,
           headerShown: true,
           headerBackTitleVisible: false,
           title: 'Edit Patient Info',
@@ -190,6 +196,7 @@ function DashboardNavigator() {
         name={routes.EDIT_PATIENT_PREFERENCES}
         component={EditPatientPreferencesScreen}
         options={{
+          ...stackScreenOptions,
           headerShown: true,
           headerBackTitleVisible: false,
           title: 'Edit Patient Preferences',
@@ -199,6 +206,7 @@ function DashboardNavigator() {
         name={routes.EDIT_PATIENT_GUARDIAN}
         component={EditPatientGuardianScreen}
         options={{
+          ...stackScreenOptions,
           headerShown: true,
           headerBackTitleVisible: false,
           title: 'Edit Patient Guardian',
@@ -208,6 +216,7 @@ function DashboardNavigator() {
         name={routes.EDIT_PATIENT_SOCIALHIST}
         component={EditPatientSocialHistScreen}
         options={{
+          ...stackScreenOptions,
           headerShown: true,
           headerBackTitleVisible: false,
           title: 'Edit Patient Social History',

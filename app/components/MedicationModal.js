@@ -1,99 +1,118 @@
 // Libs
-import React, { useRef } from 'react';
-import { Modal, Text, ScrollView, View } from 'native-base';
-import { Platform, StyleSheet, TouchableOpacity } from 'react-native';
+import React from 'react';
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
 
 // Configurations
-import colors from 'app/config/colors';
-import typography from 'app/config/typography';
 import routes from 'app/navigation/routes';
+import { palette, fonts } from 'app/config/theme';
+
+// Components
+import Dialog from 'app/components/ui/Dialog';
+import MedicationItem from 'app/components/redesign/MedicationItem';
 
 // Utilities
-import MedicationItem from './MedicationItem';
 import { convertDateDMY } from 'app/utility/miscFunctions';
 
+// Medication details dialog (design screens 05-06). The "not the assigned
+// caregiver" confirmation is shown inline inside each MedicationItem, so no
+// popup is stacked on top of this dialog.
 const MedicationModal = ({
   isModalVisible,
   setIsModalVisible,
-  medications,
+  medications = [],
   patientName,
   patientID,
   date,
   navigation,
 }) => {
-  const initialRef = useRef(null);
-  const finalRef = useRef(null);
+  const onClose = () => setIsModalVisible(false);
+  // convertDateDMY returns a timestamp; MedicationItem needs a Date.
+  const administrationDate =
+    typeof date === 'string' && date.includes('/')
+      ? new Date(convertDateDMY(date))
+      : new Date();
 
   const onPressViewAll = () => {
     navigation.push(routes.PATIENT_MEDICATION, { patientID: patientID });
   };
 
+  const count = medications.length;
+  const subtitle = [
+    date,
+    `${count} ${count === 1 ? 'medication' : 'medications'} today`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   return (
-    <Modal
-      animationPreset={'slide'}
-      isOpen={isModalVisible}
-      onClose={() => setIsModalVisible(false)}
-      initialFocusRef={initialRef}
-      finalFocusRef={finalRef}
+    <Dialog
+      visible={isModalVisible}
+      onClose={onClose}
+      title={`Medication · ${patientName || ''}`}
+      subtitle={subtitle}
+      width="70%"
+      testID="medication_dialog"
     >
-      <Modal.Content backgroundColor={colors.white} maxWidth={'70%'}>
-        <Modal.Body padding={6}>
-          <Text style={styles.headerStyle}>
-            Medication Details for {patientName}
-          </Text>
-          <Text style={[styles.headerStyle, styles.subheaderStyle]} italic>
-            {date}
-          </Text>
-          <ScrollView flex={1}>
-            {medications.map((item, i) => (
-              <View key={i} style={{ marginTop: 20, marginHorizontal: 17 }}>
-                <MedicationItem
-                  medID={item.medID}
-                  patientID={item.patientID}
-                  patientName={item.patientName}
-                  medName={item.medName}
-                  medDosage={item.medDosage}
-                  medTime={item.medTime}
-                  medNote={item.medNote}
-                  date={convertDateDMY(date)}
-                />
-              </View>
-            ))}
-            <TouchableOpacity
-              style={styles.viewAllContainer}
-              onPress={onPressViewAll}
-            >
-              <Text style={styles.viewAllText}>
-                View all medications for {patientName}
-              </Text>
-            </TouchableOpacity>
-          </ScrollView>
-        </Modal.Body>
-      </Modal.Content>
-    </Modal>
+      <ScrollView
+        style={styles.list}
+        contentContainerStyle={styles.listContent}
+      >
+        {medications.map((item, i) => (
+          <View key={i} style={i > 0 ? styles.itemGap : null}>
+            <MedicationItem
+              medID={item.medID}
+              patientID={item.patientID}
+              patientName={item.patientName}
+              medName={item.medName}
+              medDosage={item.medDosage}
+              medTime={item.medTime}
+              medNote={item.medNote}
+              date={administrationDate}
+            />
+          </View>
+        ))}
+      </ScrollView>
+      <TouchableOpacity
+        style={styles.viewAll}
+        onPress={onPressViewAll}
+        accessibilityRole="link"
+      >
+        <Text style={styles.viewAllText}>
+          View all medications for {patientName}
+        </Text>
+        <MaterialIcons
+          name="arrow-forward"
+          size={16}
+          color={palette.primaryStrong}
+        />
+      </TouchableOpacity>
+    </Dialog>
   );
 };
 
 const styles = StyleSheet.create({
-  filterContainer: {
-    marginTop: '3%',
-  },
-  headerStyle: {
-    alignSelf: 'center',
-    padding: 10,
-    ...typography.heading1,
-  },
-  subheaderStyle: {
-    fontSize: 20,
-  },
-  viewAllContainer: {
-    paddingTop: 20,
+  list: { flexGrow: 0 },
+  listContent: { paddingBottom: 4 },
+  itemGap: { marginTop: 16 },
+  viewAll: {
+    flexDirection: 'row',
+    alignItems: 'center',
     alignSelf: 'flex-end',
-    marginRight: 17,
+    minHeight: 44,
+    marginTop: 8,
   },
   viewAllText: {
-    color: colors.green,
-    ...typography.body1,
+    fontFamily: fonts.semibold,
+    fontSize: 15,
+    color: palette.primaryStrong,
+    marginRight: 4,
   },
 });
 

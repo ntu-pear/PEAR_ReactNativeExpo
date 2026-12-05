@@ -7,7 +7,6 @@ import React, {
   useContext,
 } from 'react';
 import { Alert, StyleSheet, View, Text } from 'react-native';
-import { Box, VStack, FlatList } from 'native-base';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 // Configurations
 import routes from 'app/navigation/routes';
@@ -22,9 +21,12 @@ import { writeSocialHistory } from 'app/utility/socialHistoryWrite';
 import { socialHistoryCanEdit } from 'app/utility/socialHistoryFields';
 
 // Components
-import SelectionInputField from 'app/components/input-components/SelectionInputField';
-import RadioButtonInput from 'app/components/input-components/RadioButtonsInput';
-import AppButton from 'app/components/AppButton';
+import SelectionInputField from 'app/components/redesign/SelectionInputField';
+import RadioButtonInput from 'app/components/redesign/RadioButtonsInput';
+import AppButton from 'app/components/redesign/AppButton';
+import FormCard, { FormRow } from 'app/components/ui/FormCard';
+import PrimaryButton from 'app/components/ui/PrimaryButton';
+import { palette, fonts, layout } from 'app/config/theme';
 import ActivityIndicator from 'app/components/ActivityIndicator';
 
 function EditPatientSocialHistScreen(props) {
@@ -643,185 +645,177 @@ function EditPatientSocialHistScreen(props) {
     dietLoading ? (
     <ActivityIndicator visible />
   ) : (
-    <FlatList
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
-      contentContainerStyle={{ paddingBottom: 32 }}
-      data={[0]}
-      renderItem={() => (
-        <Box alignItems="center">
-          <Box w="100%">
-            <VStack>
-              <View
-                style={styles.formContainer}
-                pointerEvents={isSaving || saveUncertain ? 'none' : 'auto'}
-              >
-                <SelectionInputField
-                  isRequired
-                  title={'Live with'}
-                  placeholderText={formData.LiveWithDescription}
-                  onDataChange={handleFormData('LiveWithDescription')}
-                  value={formData.LiveWithListId}
-                  dataArray={listOfLiveWith}
-                  onEndEditing={handleLiveWithState}
-                />
-
-                <SelectionInputField
-                  isRequired
-                  title={'Education'}
-                  placeholderText={formData.EducationDescription}
-                  onDataChange={handleFormData('EducationDescription')}
-                  value={formData.EducationListId}
-                  dataArray={listOfEducation}
-                  onEndEditing={handleEducationState}
-                />
-
-                <SelectionInputField
-                  isRequired
-                  title={'Occupation'}
-                  placeholderText={formData.OccupationDescription}
-                  onDataChange={handleFormData('OccupationDescription')}
-                  value={formData.OccupationListId}
-                  dataArray={listOfOccupation}
-                  onEndEditing={handleOccupationState}
-                />
-
-                <SelectionInputField
-                  isRequired
-                  title={'Religion'}
-                  placeholderText={formData.ReligionDescription}
-                  onDataChange={handleFormData('ReligionDescription')}
-                  value={formData.ReligionListId}
-                  dataArray={listOfReligion}
-                  onEndEditing={handleReligionState}
-                />
-
-                <SelectionInputField
-                  isRequired
-                  title={'Pet'}
-                  placeholderText={formData.PetDescription}
-                  onDataChange={handleFormData('PetDescription')}
-                  value={formData.PetListId}
-                  dataArray={listOfPet}
-                  onEndEditing={handlePetState}
-                />
-
-                <SelectionInputField
-                  isRequired
-                  title={'Diet'}
-                  placeholderText={formData.DietDescription}
-                  onDataChange={handleFormData('DietDescription')}
-                  value={formData.DietListId}
-                  dataArray={listOfDiet}
-                  onChildData={handleDietState}
-                />
-
-                <RadioButtonInput
-                  isRequired
-                  title={'Exercise'}
-                  value={formData.ExerciseDisplay}
-                  onChangeData={handleFormData('Exercise')}
-                  onChildData={handleExerciseState}
-                  dataArray={listYesNo}
-                />
-
-                <RadioButtonInput
-                  isRequired
-                  title={'Sexually active'}
-                  value={formData.SexuallyActiveDisplay}
-                  onChangeData={handleFormData('SexuallyActive')}
-                  onChildData={handleSexuallyActiveState}
-                  dataArray={listYesNo}
-                />
-
-                <RadioButtonInput
-                  isRequired
-                  title={'Drug use'}
-                  value={formData.DrugUseDisplay}
-                  onChangeData={handleFormData('DrugUse')}
-                  onChildData={handleDrugUseState}
-                  dataArray={listYesNo}
-                />
-
-                <RadioButtonInput
-                  isRequired
-                  title={'Caffeine use'}
-                  value={formData.CaffeineUseDisplay}
-                  onChangeData={handleFormData('CaffeineUse')}
-                  onChildData={handleCaffeineUseState}
-                  dataArray={listYesNo}
-                />
-
-                <RadioButtonInput
-                  isRequired
-                  title={'Alcohol use'}
-                  value={formData.AlcoholUseDisplay}
-                  onChangeData={handleFormData('AlcoholUse')}
-                  onChildData={handleAlcoholUseState}
-                  dataArray={listYesNo}
-                />
-
-                <RadioButtonInput
-                  isRequired
-                  title={'Tobacco use'}
-                  value={formData.TobaccoUseDisplay}
-                  onChangeData={handleFormData('TobaccoUse')}
-                  onChildData={handleTobaccoUseState}
-                  dataArray={listYesNo}
-                />
-
-                <RadioButtonInput
-                  isRequired
-                  title={'Secondhand smoker'}
-                  value={formData.SecondhandSmokerDisplay}
-                  onChangeData={handleFormData('SecondhandSmoker')}
-                  onChildData={handleSecondhandSmokerState}
-                  dataArray={listYesNo}
-                />
-              </View>
-              <View style={styles.saveButtonContainer}>
-                <Box width="100%" maxWidth={760} px={4}>
-                  {lookupUnavailable ? (
-                    <Text style={styles.statusMessage}>
-                      Some choices could not be loaded. Return to the profile
-                      and reopen this form.
-                    </Text>
-                  ) : null}
-                  {saveMessage ? (
-                    <Text
-                      testID="social-save-message"
-                      style={styles.statusMessage}
-                    >
-                      {saveMessage}
-                    </Text>
-                  ) : null}
-                  <AppButton
-                    testID="social-history-save"
-                    title={isSaving ? 'Saving...' : 'Save'}
-                    color="green"
-                    onPress={submitForm}
-                    isDisabled={
-                      isInputErrors ||
-                      isSaving ||
-                      saveUncertain ||
-                      lookupUnavailable
-                    }
-                  />
-                  {saveUncertain ? (
-                    <AppButton
-                      style={{ marginTop: 12 }}
-                      title="Back to profile"
-                      color="grey"
-                      onPress={() => navigation.goBack()}
-                    />
-                  ) : null}
-                </Box>
-              </View>
-            </VStack>
-          </Box>
-        </Box>
-      )}
-    />
+    // Edit screen pattern (design screen 20): centred card, two-column form,
+    // segmented Yes/No toggles, CANCEL (red outline) + SAVE bottom-right.
+    <FormCard
+      title="Social history"
+      footerNote={
+        lookupUnavailable || saveMessage ? (
+          <>
+            {lookupUnavailable ? (
+              <Text style={styles.statusMessage}>
+                Some choices could not be loaded. Return to the profile and
+                reopen this form.
+              </Text>
+            ) : null}
+            {saveMessage ? (
+              <Text testID="social-save-message" style={styles.statusMessage}>
+                {saveMessage}
+              </Text>
+            ) : null}
+          </>
+        ) : null
+      }
+      actions={
+        <>
+          <PrimaryButton
+            title={saveUncertain ? 'Back to profile' : 'CANCEL'}
+            variant="cancel"
+            onPress={() => navigation.goBack()}
+            style={styles.actionButton}
+          />
+          <View style={styles.actionGap} />
+          <AppButton
+            testID="social-history-save"
+            title={isSaving ? 'Saving...' : 'Save'}
+            color="green"
+            style={styles.actionButton}
+            onPress={submitForm}
+            isDisabled={
+              isInputErrors || isSaving || saveUncertain || lookupUnavailable
+            }
+          />
+        </>
+      }
+    >
+      <View pointerEvents={isSaving || saveUncertain ? 'none' : 'auto'}>
+        <FormRow>
+          <SelectionInputField
+            isRequired
+            title={'Live with'}
+            placeholderText={formData.LiveWithDescription}
+            onDataChange={handleFormData('LiveWithDescription')}
+            value={formData.LiveWithListId}
+            dataArray={listOfLiveWith}
+            onEndEditing={handleLiveWithState}
+          />
+          <SelectionInputField
+            isRequired
+            title={'Education'}
+            placeholderText={formData.EducationDescription}
+            onDataChange={handleFormData('EducationDescription')}
+            value={formData.EducationListId}
+            dataArray={listOfEducation}
+            onEndEditing={handleEducationState}
+          />
+        </FormRow>
+        <FormRow>
+          <SelectionInputField
+            isRequired
+            title={'Occupation'}
+            placeholderText={formData.OccupationDescription}
+            onDataChange={handleFormData('OccupationDescription')}
+            value={formData.OccupationListId}
+            dataArray={listOfOccupation}
+            onEndEditing={handleOccupationState}
+          />
+          <SelectionInputField
+            isRequired
+            title={'Religion'}
+            placeholderText={formData.ReligionDescription}
+            onDataChange={handleFormData('ReligionDescription')}
+            value={formData.ReligionListId}
+            dataArray={listOfReligion}
+            onEndEditing={handleReligionState}
+          />
+        </FormRow>
+        <FormRow>
+          <SelectionInputField
+            isRequired
+            title={'Pet'}
+            placeholderText={formData.PetDescription}
+            onDataChange={handleFormData('PetDescription')}
+            value={formData.PetListId}
+            dataArray={listOfPet}
+            onEndEditing={handlePetState}
+          />
+          <SelectionInputField
+            isRequired
+            title={'Diet'}
+            placeholderText={formData.DietDescription}
+            onDataChange={handleFormData('DietDescription')}
+            value={formData.DietListId}
+            dataArray={listOfDiet}
+            onChildData={handleDietState}
+          />
+        </FormRow>
+        <FormRow>
+          <RadioButtonInput
+            isRequired
+            title={'Exercise'}
+            value={formData.ExerciseDisplay}
+            onChangeData={handleFormData('Exercise')}
+            onChildData={handleExerciseState}
+            dataArray={listYesNo}
+          />
+          <RadioButtonInput
+            isRequired
+            title={'Sexually active'}
+            value={formData.SexuallyActiveDisplay}
+            onChangeData={handleFormData('SexuallyActive')}
+            onChildData={handleSexuallyActiveState}
+            dataArray={listYesNo}
+          />
+        </FormRow>
+        <FormRow>
+          <RadioButtonInput
+            isRequired
+            title={'Drug use'}
+            value={formData.DrugUseDisplay}
+            onChangeData={handleFormData('DrugUse')}
+            onChildData={handleDrugUseState}
+            dataArray={listYesNo}
+          />
+          <RadioButtonInput
+            isRequired
+            title={'Caffeine use'}
+            value={formData.CaffeineUseDisplay}
+            onChangeData={handleFormData('CaffeineUse')}
+            onChildData={handleCaffeineUseState}
+            dataArray={listYesNo}
+          />
+        </FormRow>
+        <FormRow>
+          <RadioButtonInput
+            isRequired
+            title={'Alcohol use'}
+            value={formData.AlcoholUseDisplay}
+            onChangeData={handleFormData('AlcoholUse')}
+            onChildData={handleAlcoholUseState}
+            dataArray={listYesNo}
+          />
+          <RadioButtonInput
+            isRequired
+            title={'Tobacco use'}
+            value={formData.TobaccoUseDisplay}
+            onChangeData={handleFormData('TobaccoUse')}
+            onChildData={handleTobaccoUseState}
+            dataArray={listYesNo}
+          />
+        </FormRow>
+        <FormRow>
+          <RadioButtonInput
+            isRequired
+            title={'Secondhand smoker'}
+            value={formData.SecondhandSmokerDisplay}
+            onChangeData={handleFormData('SecondhandSmoker')}
+            onChildData={handleSecondhandSmokerState}
+            dataArray={listYesNo}
+          />
+          <View />
+        </FormRow>
+      </View>
+    </FormCard>
   );
 }
 
@@ -830,23 +824,21 @@ EditPatientSocialHistScreen.defaultProps = {
 };
 
 const styles = StyleSheet.create({
-  statusMessage: { marginBottom: 16, lineHeight: 22, color: '#484848' },
+  statusMessage: {
+    fontFamily: fonts.regular,
+    fontSize: 14,
+    lineHeight: 22,
+    color: palette.text2,
+    marginBottom: 8,
+  },
   formContainer: {
-    flex: 1,
-    alignItems: 'flex-start',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 16,
+    padding: 24,
     width: '100%',
-    maxWidth: 760,
+    maxWidth: layout.formCardMaxWidth,
     alignSelf: 'center',
-    marginBottom: 20,
   },
-  saveButtonContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 20,
-  },
+  actionButton: { minWidth: 124, marginVertical: 0 },
+  actionGap: { width: 12 },
 });
 
 export default EditPatientSocialHistScreen;

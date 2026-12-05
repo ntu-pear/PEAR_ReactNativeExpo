@@ -1,10 +1,19 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import * as SplashScreen from 'expo-splash-screen';
 import { LogBox, Alert } from 'react-native';
 import { View } from 'native-base';
 
 // Custom import from https://docs.nativebase.io/
 import { NativeBaseProvider } from 'native-base';
 import colors from 'app/config/colors';
+import {
+  useFonts,
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+  Inter_800ExtraBold,
+} from '@expo-google-fonts/inter';
 
 // Import from Screens or Components
 import OfflineNotice from 'app/components/OfflineNotice';
@@ -39,6 +48,20 @@ const AppStackScreen = ({ user }) => (
 export default function App() {
   const [user, setUser] = useState(null);
   const [acceptRejectNotifID, setAcceptRejectNotifID] = useState(-1);
+  const [fontsLoaded, fontError] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    Inter_800ExtraBold,
+  });
+  // Never stay on the splash if a font download stalls: after 5 s render
+  // with the platform font; Inter applies once it arrives.
+  const [fontWaitOver, setFontWaitOver] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setFontWaitOver(true), 5000);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Global handler for expired sessions (401 from any API call)
   const handleSessionExpired = useCallback(() => {
@@ -87,6 +110,20 @@ export default function App() {
   //   const user = await authStorage.getUser();
   //   if (user) setUser(user);
   // };
+
+  // Wait for Inter so text never flashes in the system font. If loading
+  // fails, render anyway with the platform fallback.
+  const ready = fontsLoaded || fontError || fontWaitOver;
+  // Hide the native splash once the app can render (Expo Go may keep it up).
+  useEffect(() => {
+    if (ready) {
+      SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [ready]);
+
+  if (!ready) {
+    return null;
+  }
 
   return (
     // NativeBaseProvider is a component that makes the theme available throughout your app.

@@ -1,27 +1,6 @@
 // Libs
-import React, {
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
-import { StyleSheet, Text, TouchableOpacity, Alert } from 'react-native';
-import {
-  Box,
-  Container,
-  FlatList,
-  HStack,
-  ScrollView,
-  Stack,
-  View,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  Center,
-  Fab,
-  Icon,
-  Button,
-} from 'native-base';
+import React, { useContext, useEffect, useRef, useState } from 'react';
+import { StyleSheet, Text, TouchableOpacity, Alert, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as fav from 'app/utility/favorites';
@@ -33,32 +12,24 @@ import userApi from 'app/api/user';
 import AuthContext from 'app/auth/context';
 import { centreDay } from 'app/utility/centreClock';
 import { weekMonday, shiftDay } from 'app/utility/careReadResults';
-import {
-  calendarDay,
-  calendarDate,
-  dashboardTimeline,
-  dashboardScrollOffset,
-} from 'app/utility/dashboardTimeline';
+import { calendarDay, calendarDate } from 'app/utility/dashboardTimeline';
 import { loadDashboardPatients } from 'app/utility/dashboardPatients';
 import { enrichPatientsWithStaffNames } from 'app/utility/patientStaffNames';
 
 // Configurations
-import colors from 'app/config/colors';
-import FavouritesToggle from 'app/components/FavouritesToggle';
+import { palette, fonts, radius } from 'app/config/theme';
 import routes from 'app/navigation/routes';
 
 // Components
-import ActivityCard from 'app/components/ActivityCard';
-import DateInputField from 'app/components/input-components/DateInputField';
-import SearchFilterBar from 'app/components/filter-components/SearchFilterBar';
-import ProfileNameButton from 'app/components/ProfileNameButton';
+import SearchFilterBar from 'app/components/redesign/SearchFilterBar';
 import ActivityIndicator from 'app/components/ActivityIndicator';
-import BackToTopButton from 'app/components/BackToTopButton';
+import FloatingButtons from 'app/components/ui/FloatingButtons';
+import ScheduleDateRow from 'app/components/schedule/ScheduleDateRow';
+import ScheduleTimeline from 'app/components/schedule/ScheduleTimeline';
+import PatientAgenda from 'app/components/schedule/PatientAgenda';
 
 // Utilities
-import globalStyles from 'app/utility/styles.js';
 import {
-  formatDate,
   isEmptyObject,
   noDataMessage,
   sortFilterInitialState,
@@ -155,8 +126,8 @@ function DashboardScreen({ navigation }) {
   const [dropdown, setDropdown] = useState(sortFilterInitialState);
   const [datetime, setDatetime] = useState(sortFilterInitialState);
   const [clockNow, setClockNow] = useState(() => new Date());
-  const rowScrolls = useRef(new Map());
-  const rowWidths = useRef(new Map());
+  // 'timeline' (all patients against a time ruler) | 'patient' (list + agenda)
+  const [layoutMode, setLayoutMode] = useState('timeline');
   const [favoriteIds, setFavoriteIds] = useState(new Set());
   const [showFavOnly, setShowFavOnly] = useState(false);
 
@@ -186,6 +157,9 @@ function DashboardScreen({ navigation }) {
       options: {},
       isFilter: false,
       nestedFilter: 'activities',
+      // Sort & filter dialog: group by legend category, rename "All"
+      grouping: 'activityCategory',
+      allLabel: 'All activities',
     },
     'Activity Time': {
       type: 'time',
@@ -252,26 +226,6 @@ function DashboardScreen({ navigation }) {
     const interval = setInterval(() => setClockNow(new Date()), 60000);
     return () => clearInterval(interval);
   }, []);
-
-  const alignScheduleRow = useCallback(
-    (item) => {
-      const key = String(item.patientID);
-      const position = dashboardTimeline(item.activities, item.date, clockNow);
-      rowScrolls.current.get(key)?.scrollTo({
-        x: dashboardScrollOffset(
-          position,
-          item.activities.length,
-          rowWidths.current.get(key) || 0,
-        ),
-        y: 0,
-        animated: false,
-      });
-    },
-    [clockNow],
-  );
-  useEffect(() => {
-    schedule.forEach(alignScheduleRow);
-  }, [schedule, alignScheduleRow, selectedDate]);
 
   // Set screen to loading wheel when retrieving schedule from backend
   // Note: Once the data is retrieved from backend, setIsLoading is set to false momentarily so SearchFilterBar can render and initialize data
@@ -689,9 +643,17 @@ function DashboardScreen({ navigation }) {
     );
   }, [schedule, showFavOnly, favoriteIds]);
 
-  // const handlePullToRefresh = () => {
-  //   refreshSchedule();
-  // };
+  const handleToggleFavourite = async (patientID) => {
+    const list = await fav.toggle(String(patientID));
+    setFavoriteIds(new Set(list.map(String)));
+  };
+
+  // A date picked from the date row (same path as the old date field).
+  const handleSelectDate = (picked) => {
+    const next = calendarDate(calendarDay(picked));
+    setSelectedDate(next);
+    onToggleSelectedDate(next);
+  };
 
   const onClickPatientProfile = (patientID) => {
     navigation.push(routes.PATIENT_PROFILE, { id: patientID });
@@ -721,14 +683,58 @@ function DashboardScreen({ navigation }) {
     );
   };
 
+  const emptyComponent = (
+    <View style={styles.empty}>
+      {noDataMessage(
+        statusCode,
+        isLoading,
+        isError,
+        'No schedules found',
+        true,
+      )}
+    </View>
+  );
+
+  const favouritesButton = (
+    <TouchableOpacity
+      testID="dashboard_favourites_toggle"
+      onPress={() => setShowFavOnly((v) => !v)}
+      accessibilityRole="button"
+      accessibilityLabel="Favourites only"
+      accessibilityState={{ selected: showFavOnly }}
+      style={[styles.favButton, showFavOnly ? styles.favButtonOn : null]}
+    >
+      <MaterialIcons
+        name={showFavOnly ? 'star' : 'star-border'}
+        size={22}
+        color={showFavOnly ? palette.favouriteText : palette.text2}
+      />
+      <Text
+        style={[
+          styles.favButtonText,
+          showFavOnly ? { color: palette.favouriteText } : null,
+        ]}
+      >
+        Favourites
+      </Text>
+    </TouchableOpacity>
+  );
+
+  const ScheduleView =
+    layoutMode === 'patient' ? PatientAgenda : ScheduleTimeline;
+
   return (
     <>
       {isLoading ? (
         <ActivityIndicator visible />
       ) : (
-        <View testID="dashboard" style={globalStyles.mainContentContainer}>
+        <View testID="dashboard" style={styles.screen}>
           <SearchFilterBar
             testID="searchFilter"
+            variant="toolbar"
+            toolbarRight={favouritesButton}
+            favouritesOnly={showFavOnly}
+            onFavouritesOnlyChange={setShowFavOnly}
             originalList={originalSchedule}
             setList={setSchedule}
             setIsLoading={setIsLoading}
@@ -755,219 +761,38 @@ function DashboardScreen({ navigation }) {
             searchQuery={searchQuery}
             setSearchQuery={setSearchQuery}
           />
-          {/* < Day MM dd YYYY > */}
-          <Stack
-            direction="row"
-            alignItems="center"
-            justifyContent="center"
-            margin="2"
-          >
-            <View style={styles.dateSelectionContainer}>
-              {/* < icon button */}
-              <TouchableOpacity
-                onPress={handlePreviousDate}
-                disabled={isMonday(selectedDate)}
-              >
-                <ChevronLeftIcon
-                  size={6}
-                  marginRight={3}
-                  color={
-                    isMonday(selectedDate) ? colors.grey_lighter : colors.green
-                  }
-                />
-              </TouchableOpacity>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <DateInputField
-                  testID="dashboard_selected_date"
-                  handleFormData={setSelectedDate}
-                  value={selectedDate}
-                  maximumInputDate={calendarDate(
-                    shiftDay(weekMonday(centreDay()), 6),
-                  )}
-                  minimumInputDate={calendarDate(weekMonday(centreDay()))}
-                />
-              </View>
-              {/* > icon button */}
-              <TouchableOpacity
-                onPress={handleNextDate}
-                disabled={isSunday(selectedDate)}
-              >
-                <ChevronRightIcon
-                  size={6}
-                  marginLeft={3}
-                  color={
-                    isSunday(selectedDate) ? colors.grey_lighter : colors.green
-                  }
-                />
-              </TouchableOpacity>
-            </View>
-          </Stack>
-          <FavouritesToggle
-            active={showFavOnly}
-            onPress={() => setShowFavOnly((v) => !v)}
-            testID="dashboard_favourites_toggle"
+          <ScheduleDateRow
+            testID="dashboard"
+            date={selectedDate}
+            onPrevious={handlePreviousDate}
+            onNext={handleNextDate}
+            disablePrevious={isMonday(selectedDate)}
+            disableNext={isSunday(selectedDate)}
+            onSelectDate={handleSelectDate}
+            minimumDate={calendarDate(weekMonday(centreDay()))}
+            maximumDate={calendarDate(shiftDay(weekMonday(centreDay()), 6))}
+            layoutMode={layoutMode}
+            onChangeLayout={setLayoutMode}
           />
-          <FlatList
+          <ScheduleView
             ref={scheduleRef}
-            // Room below the last row so the home and back-to-top buttons never cover it.
-            contentContainerStyle={styles.listContent}
-            onRefresh={refreshSchedule}
+            rows={visibleSchedules}
+            favoriteIds={favoriteIds}
+            onToggleFavourite={handleToggleFavourite}
+            now={clockNow}
+            showCaregiver={viewMode == 'allPatients'}
+            showStartDate={showStartDate()}
+            onPressPatient={onClickPatientProfile}
+            navigation={navigation}
             refreshing={isLoading}
-            ListEmptyComponent={() =>
-              noDataMessage(
-                statusCode,
-                isLoading,
-                isError,
-                'No schedules found',
-                true,
-              )
-            }
-            data={visibleSchedules}
-            renderItem={({ item, i }) => {
-              return (
-                <Box style={styles.rowBox} key={item.patientID}>
-                  <HStack justifyContent="space-between">
-                    <Container
-                      style={[
-                        styles.patientContainer,
-                        { position: 'relative' },
-                      ]}
-                    >
-                      <ProfileNameButton
-                        handleOnPress={() =>
-                          onClickPatientProfile(item.patientID)
-                        }
-                        profileLineOne={item.patientPreferredName}
-                        profilePicture={item.patientImage}
-                        isPatient={true}
-                      />
-
-                      {favoriteIds.has(String(item.patientID)) && (
-                        <Icon
-                          as={MaterialIcons}
-                          name="star"
-                          size="xs"
-                          color="amber.500"
-                          style={{ position: 'absolute', top: 6, right: 6 }}
-                        />
-                      )}
-
-                      {viewMode == 'allPatients' ? (
-                        <>
-                          <Text style={{ textAlign: 'center' }}>
-                            Caregiver:
-                          </Text>
-                          <Text style={{ textAlign: 'center' }}>
-                            {item.patientCaregiverName}
-                          </Text>
-                        </>
-                      ) : null}
-
-                      {showStartDate() ? (
-                        <>
-                          <Text style={{ textAlign: 'center' }}>
-                            Patient Start Date:
-                          </Text>
-                          <Text style={{ textAlign: 'center' }}>
-                            {formatDate(new Date(item.patientStartDate), true)}
-                          </Text>
-                        </>
-                      ) : null}
-                    </Container>
-
-                    <ScrollView
-                      ref={(ref) => {
-                        const key = String(item.patientID);
-                        if (ref) rowScrolls.current.set(key, ref);
-                        else rowScrolls.current.delete(key);
-                      }}
-                      onLayout={(event) => {
-                        rowWidths.current.set(
-                          String(item.patientID),
-                          event.nativeEvent.layout.width,
-                        );
-                        alignScheduleRow(item);
-                      }}
-                      onContentSizeChange={() => alignScheduleRow(item)}
-                      horizontal={true}
-                      style={{ flex: 1, minWidth: 0 }}
-                      showsHorizontalScrollIndicator={false}
-                      contentContainerStyle={{
-                        flexGrow: 1,
-                        alignItems: 'center',
-                        justifyContent:
-                          item.activities.length > 0 ? 'flex-start' : 'center',
-                      }}
-                    >
-                      <HStack style={styles.hStack}>
-                        {item.activities.length === 0 ? (
-                          <Text style={styles.noActivities}>
-                            No activities scheduled
-                          </Text>
-                        ) : null}
-                        {item.activities.map((activity, i) => (
-                          <ActivityCard
-                            key={i}
-                            activityTitle={activity.activityTitle}
-                            activityStartTime={activity.startTime}
-                            activityEndTime={activity.endTime}
-                            currentTime={new Date()}
-                            medications={activity.medications}
-                            patientName={item.patientName}
-                            patientID={item.patientID}
-                            date={item.date}
-                            navigation={navigation}
-                          />
-                        ))}
-                        {dashboardTimeline(
-                          item.activities,
-                          item.date,
-                          clockNow,
-                        ) !== null && (
-                          <View
-                            testID={`dashboard_current_time_${item.patientID}`}
-                            style={[
-                              styles.currentTimeLine,
-                              {
-                                left: dashboardTimeline(
-                                  item.activities,
-                                  item.date,
-                                  clockNow,
-                                ),
-                              },
-                            ]}
-                          />
-                        )}
-                      </HStack>
-                    </ScrollView>
-                  </HStack>
-                </Box>
-              );
-            }}
+            onRefresh={refreshSchedule}
+            emptyComponent={emptyComponent}
           />
-          <Center position="absolute" right="5" bottom="8%">
-            <Fab
-              backgroundColor={colors.green}
-              icon={
-                <Icon
-                  as={MaterialIcons}
-                  color={colors.white}
-                  name="home"
-                  size="lg"
-                  placement="bottom-right"
-                />
-              }
-              onPress={handleOnClickHome}
-              renderInPortal={false}
-              shadow={2}
-              size="sm"
-            />
-            <BackToTopButton
-              flatListRef={scheduleRef}
-              position="bottom-right"
-              offset={17.5}
-            />
-          </Center>
+          <FloatingButtons
+            testID="dashboard_fab"
+            onTop={() => scheduleRef.current?.scrollToTop()}
+            onHome={handleOnClickHome}
+          />
         </View>
       )}
     </>
@@ -975,48 +800,27 @@ function DashboardScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  listContent: { paddingBottom: 160 },
-  dateSelectionContainer: {
+  screen: { flex: 1, backgroundColor: palette.surface },
+  empty: { paddingVertical: 48, alignItems: 'center' },
+  favButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    width: '90%',
-    maxWidth: 600,
-  },
-  patientName: {
-    textAlign: 'center',
-    fontWeight: 'bold',
-    fontSize: 12,
-    color: colors.black,
-    width: 90,
-  },
-  patientContainer: {
-    width: '15%',
-    justifyContent: 'center',
-    marginVertical: 15,
-    alignItems: 'center',
-  },
-  rowBox: {
-    alignSelf: 'center',
-    width: '95%',
-    borderBottomWidth: 1,
-    borderColor: 'lightgrey',
-    padding: 4,
-  },
-  currentTimeLine: {
-    position: 'absolute',
-    height: '100%',
-    width: 2,
-    backgroundColor: colors.red,
-  },
-  hStack: {
-    flexDirection: 'row',
-    position: 'relative',
-  },
-  noActivities: {
-    color: colors.grey,
-    fontStyle: 'italic',
+    height: 54,
     paddingHorizontal: 16,
-    alignSelf: 'center',
+    borderRadius: radius.button,
+    borderWidth: 1.5,
+    borderColor: palette.borderControl,
+    backgroundColor: palette.surface,
+  },
+  favButtonOn: {
+    backgroundColor: palette.favouriteTint,
+    borderColor: palette.favouriteBorder,
+  },
+  favButtonText: {
+    fontFamily: fonts.semibold,
+    fontSize: 16,
+    color: palette.text2,
+    marginLeft: 6,
   },
 });
 

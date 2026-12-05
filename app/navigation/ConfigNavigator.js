@@ -1,6 +1,8 @@
 import React, { useContext } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import routes from 'app/navigation/routes';
+// New top bar only on the redesigned screens; the rest keep the original header.
+import stackScreenOptions from 'app/navigation/headerOptions';
 import ConfigScreen from 'app/screens/ConfigScreen';
 import CentreActivitiesScreen from 'app/screens/CentreActivitiesScreen';
 import ActivityTemplatesScreen from 'app/screens/ActivityTemplatesScreen';
@@ -45,7 +47,11 @@ function ConfigNavigator() {
       <Stack.Screen
         name={isSupervisor ? routes.CONFIG_SCREEN : routes.EMPTY_SCREEN}
         component={isSupervisor ? ConfigScreen : EmptyScreen}
-        options={{ headerShown: true, title: 'Config' }}
+        options={{
+          ...stackScreenOptions,
+          headerShown: true,
+          title: 'Config',
+        }}
       />
     </Stack.Navigator>
   );

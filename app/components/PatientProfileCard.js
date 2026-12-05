@@ -1,18 +1,18 @@
 import React from 'react';
-import {
-  Dimensions,
-  TouchableOpacity,
-  Platform,
-  View,
-  StyleSheet,
-} from 'react-native';
-import { Box, Text } from 'native-base';
-import colors from 'app/config/colors';
+import { TouchableOpacity, Text, View, StyleSheet } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
+import { sectionColors, fonts, radius } from 'app/config/theme';
 
+// Filled square profile button (design screen 15): icon 32 above the label,
+// section fill with a darker bottom edge. Four per row.
+// `icon` is a MaterialCommunityIcons name; `vectorIconComponent` is still
+// accepted for callers that pass their own icon element.
 function PatientProfileCard(props) {
   const {
     vectorIconComponent,
+    icon,
+    tone = 'clinical',
     text,
     routes,
     patientProfile,
@@ -22,6 +22,7 @@ function PatientProfileCard(props) {
   } = props;
 
   const navigation = useNavigation();
+  const c = sectionColors[tone] || sectionColors.clinical;
 
   const handleOnPressToNextScreen = () => {
     navigation.navigate(routes, {
@@ -30,49 +31,49 @@ function PatientProfileCard(props) {
     });
   };
 
-  const SCREEN_HEIGHT = Dimensions.get('window').height;
-
   return (
-    <TouchableOpacity
-      onPress={handleOnPressToNextScreen}
-      disabled={!text}
-      testID={testID}
-      style={[
-        styles.container,
-        text
-          ? {
-              minHeight: Math.max(120, Math.min(160, SCREEN_HEIGHT * 0.1 + 20)),
-            }
-          : null,
-        style,
-      ]}
-    >
-      {vectorIconComponent}
-      <Text
-        fontSize={Math.max(14, Math.min(18, SCREEN_HEIGHT * 0.013))}
-        mt={2}
-        color={colors.black}
-        textAlign="center"
-        flexWrap="wrap"
+    <View style={[styles.cell, style]}>
+      <TouchableOpacity
+        onPress={handleOnPressToNextScreen}
+        disabled={!text}
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={text}
+        activeOpacity={0.8}
+        style={[
+          styles.container,
+          { backgroundColor: c.button, borderBottomColor: c.edge },
+        ]}
       >
-        {text}
-      </Text>
-    </TouchableOpacity>
+        {icon ? (
+          <MaterialCommunityIcons name={icon} size={38} color={c.text} />
+        ) : (
+          vectorIconComponent
+        )}
+        <Text style={[styles.label, { color: c.text }]} numberOfLines={2}>
+          {text}
+        </Text>
+      </TouchableOpacity>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  // 4 per row: each cell takes a quarter of the row and pads the button.
+  cell: { width: '25%', padding: 7 },
   container: {
+    aspectRatio: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderColor: colors.pink,
-    borderWidth: 1,
-    borderRadius: 12,
-    // Four tiles per row on every row, whichever tiles a role can see.
-    width: '19%',
-    paddingVertical: 8,
-    margin: '3%',
-    aspectRatio: 1.1,
+    borderRadius: radius.tile,
+    borderBottomWidth: 3,
+    paddingHorizontal: 8,
+  },
+  label: {
+    fontFamily: fonts.semibold,
+    fontSize: 16,
+    textAlign: 'center',
+    marginTop: 10,
   },
 });
 

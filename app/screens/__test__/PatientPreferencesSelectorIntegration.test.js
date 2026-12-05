@@ -1,8 +1,8 @@
 import React from 'react';
 import { act, create } from 'react-test-renderer';
-import { Alert, FlatList, Text, TouchableOpacity } from 'react-native';
+import { Alert, Text, TouchableOpacity } from 'react-native';
 import Screen from 'app/screens/EditPatientPreferencesScreen';
-import SelectionInputField from 'app/components/input-components/SelectionInputField';
+import SelectionInputField from 'app/components/redesign/SelectionInputField';
 import AuthContext from 'app/auth/context';
 import client from 'app/api/client';
 
@@ -45,13 +45,13 @@ jest.mock('native-base', () => {
 });
 jest.mock('@expo/vector-icons', () => ({ MaterialIcons: () => null }));
 jest.mock('app/components/ErrorMessage', () => () => null);
-jest.mock('app/components/RequiredIndicator', () => () => null);
+jest.mock('app/components/redesign/RequiredIndicator', () => () => null);
 jest.mock('app/components/ActivityIndicator', () => () => null);
-jest.mock('app/components/input-components/InputField', () => (props) => {
+jest.mock('app/components/redesign/InputField', () => (props) => {
   const { TextInput } = require('react-native');
   return <TextInput {...props} />;
 });
-jest.mock('app/components/AppButton', () => (props) => {
+jest.mock('app/components/redesign/AppButton', () => (props) => {
   const { TouchableOpacity: SaveTouchable } = require('react-native');
   return (
     <SaveTouchable
@@ -98,26 +98,26 @@ const mount = async (patient = profile()) =>
   });
 const rerender = async (patient = profile(), actor = 'Actor-X') =>
   act(async () => screen.update(element(patient, actor)));
+// The language picker opens as a menu under the field (redesign).
+const MENU = 'preferences-language_menu';
 const selector = () => screen.root.findByType(SelectionInputField);
 const save = () => screen.root.findByProps({ testID: 'save' });
 const openPicker = () =>
   act(() => selector().findAllByType(TouchableOpacity)[0].props.onPress());
 const choice = (label) =>
   selector()
-    .findByType(FlatList)
+    .findByProps({ testID: MENU })
     .findAllByType(TouchableOpacity)
     .find((row) =>
       row.findAllByType(Text).some((text) => text.props.children === label),
     );
 const choose = (label) => {
   openPicker();
-  expect(
-    screen.root.findAllByProps({ testID: 'language-sheet' }).length,
-  ).toBeGreaterThan(0);
-  act(() => choice(label).props.onPress());
-  expect(screen.root.findAllByProps({ testID: 'language-sheet' })).toHaveLength(
+  expect(screen.root.findAllByProps({ testID: MENU }).length).toBeGreaterThan(
     0,
   );
+  act(() => choice(label).props.onPress());
+  expect(screen.root.findAllByProps({ testID: MENU })).toHaveLength(0);
 };
 const submit = async () => act(async () => save().props.onPress());
 beforeEach(() => {

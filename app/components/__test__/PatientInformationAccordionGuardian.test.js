@@ -1,7 +1,7 @@
 import React from 'react';
 import { act, create } from 'react-test-renderer';
 import PatientInformationAccordion from 'app/components/PatientInformationAccordion';
-import InformationCard from 'app/components/InformationCard';
+import InformationCard from 'app/components/redesign/InformationCard';
 import routes from 'app/navigation/routes';
 import AuthContext from 'app/auth/context';
 
@@ -34,7 +34,7 @@ jest.mock('react-native-collapsible/Accordion', () => (props) => {
     </View>
   );
 });
-jest.mock('app/components/AppButton', () => ({ title, onPress }) => {
+jest.mock('app/components/redesign/AppButton', () => ({ title, onPress }) => {
   const { TouchableOpacity: Button, Text } = require('react-native');
   return (
     <Button onPress={onPress}>

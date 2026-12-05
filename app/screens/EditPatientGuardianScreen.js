@@ -1,12 +1,14 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, View, Text, StyleSheet } from 'react-native';
-import layout from 'app/config/layout';
+import { Alert, View, Text, StyleSheet } from 'react-native';
+import { palette, fonts } from 'app/config/theme';
 import { useNavigation } from '@react-navigation/native';
 import AuthContext from 'app/auth/context';
 import guardianApi from 'app/api/guardian';
-import AppButton from 'app/components/AppButton';
+import AppButton from 'app/components/redesign/AppButton';
+import FormCard, { FormRow } from 'app/components/ui/FormCard';
+import PrimaryButton from 'app/components/ui/PrimaryButton';
 import AppText from 'app/components/AppText';
-import InputField from 'app/components/input-components/InputField';
+import InputField from 'app/components/redesign/InputField';
 import requestDeadline from 'app/utility/requestDeadline';
 import { createPrimaryGuardianWriter } from 'app/utility/guardianPrimaryWrite';
 import {
@@ -342,16 +344,102 @@ function EditPatientGuardianScreen({ route }) {
     String(allocation.patientId) === String(patientID) &&
     String(allocation.guardianId) === String(guardianId);
   const shownGuardian = displayedIdentityMatches() ? guardian : null;
+  const guardianName = shownGuardian
+    ? `${shownGuardian.firstName} ${shownGuardian.lastName}`
+    : '';
+  const statusText = primary
+    ? 'Primary guardian'
+    : allocation
+    ? 'Secondary guardian'
+    : 'Primary status unavailable';
+  const field = (key, title) => (
+    <InputField
+      key={key}
+      testID={`guardian-edit-${key}`}
+      title={title}
+      value={edits[key]}
+      autoCapitalize="none"
+      onChangeText={(value) => {
+        if (displayedIdentityMatches() && !loading && !uncertain) {
+          setEdits((previous) => ({ ...previous, [key]: value }));
+        }
+      }}
+      otherProps={{ editable: !loading && !uncertain }}
+    />
+  );
+  const showForm = shownGuardian && !loading;
+  // Edit screen pattern (design screen 20): centred card, two-column form,
+  // CANCEL (red outline) + SAVE bottom-right.
   return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      style={layout.page}
-      keyboardDismissMode="on-drag"
-      automaticallyAdjustKeyboardInsets
-      contentContainerStyle={layout.formContent}
+    <FormCard
+      title={showForm ? guardianName : 'Guardian information'}
+      avatarName={showForm ? guardianName : undefined}
+      subtitle={
+        showForm
+          ? `${statusText} · Date of birth: ${String(
+              shownGuardian.dateOfBirth || '',
+            ).slice(0, 10)} | Gender: ${shownGuardian.gender || '-'}`
+          : null
+      }
+      actions={
+        showForm ? (
+          <>
+            {canSelectPrimaryGuardian(user) && allocation && !primary ? (
+              <>
+                <AppButton
+                  style={styles.actionButton}
+                  title="Make primary guardian"
+                  color="green"
+                  isDisabled={loading || uncertain}
+                  testID="guardian-edit-primary"
+                  onPress={() => {
+                    if (!displayedIdentityMatches()) {
+                      return;
+                    }
+                    Alert.alert(
+                      'Change primary guardian',
+                      `Make ${shownGuardian.firstName} ${shownGuardian.lastName} the primary guardian for this patient?`,
+                      [
+                        { text: 'Cancel', style: 'cancel' },
+                        { text: 'Confirm', onPress: setPrimary },
+                      ],
+                    );
+                  }}
+                />
+                <View style={styles.flex} />
+              </>
+            ) : null}
+            <PrimaryButton
+              testID="guardian-edit-back"
+              title="CANCEL"
+              variant="cancel"
+              onPress={() => navigation.goBack()}
+              style={styles.actionButton}
+            />
+            <View style={styles.actionGap} />
+            <AppButton
+              style={styles.actionButton}
+              title="Save"
+              color="green"
+              onPress={save}
+              isDisabled={
+                loading ||
+                uncertain ||
+                !edits.contactNo?.trim() ||
+                !edits.relationshipName?.trim()
+              }
+              testID="guardian-edit-save"
+            />
+          </>
+        ) : null
+      }
     >
-      {loading ? <AppText>Loading...</AppText> : null}
-      {error ? <AppText testID="guardian-edit-error">{error}</AppText> : null}
+      {loading ? <AppText style={styles.status}>Loading...</AppText> : null}
+      {error ? (
+        <AppText testID="guardian-edit-error" style={styles.error}>
+          {error}
+        </AppText>
+      ) : null}
       {primaryPending && displaySession === sessionToken ? (
         <AppButton
           title="Check primary outcome"
@@ -364,95 +452,45 @@ function EditPatientGuardianScreen({ route }) {
       {!shownGuardian && !loading ? (
         <AppButton title="Reload guardian" color="green" onPress={load} />
       ) : null}
-      {shownGuardian && !loading ? (
+      {showForm ? (
         <View>
-          <View style={styles.identity}>
-            <AppText>{`${shownGuardian.firstName} ${shownGuardian.lastName}`}</AppText>
-            <AppText>{`Date of birth: ${String(
-              shownGuardian.dateOfBirth || '',
-            ).slice(0, 10)} | Gender: ${shownGuardian.gender || '-'}`}</AppText>
-            <AppText>
-              {primary
-                ? 'Primary guardian'
-                : allocation
-                ? 'Secondary guardian'
-                : 'Primary status unavailable'}
-            </AppText>
-          </View>
-          {[
-            ['preferredName', 'Preferred name'],
-            ['contactNo', 'Contact number'],
-            ['address', 'Address'],
-            ['tempAddress', 'Temporary address'],
-            ['email', 'Email'],
-            ['relationshipName', "Guardian is patient's"],
-          ].map(([key, title]) => (
-            <InputField
-              key={key}
-              testID={`guardian-edit-${key}`}
-              title={title}
-              value={edits[key]}
-              autoCapitalize="none"
-              onChangeText={(value) => {
-                if (displayedIdentityMatches() && !loading && !uncertain) {
-                  setEdits((previous) => ({ ...previous, [key]: value }));
-                }
-              }}
-              otherProps={{ editable: !loading && !uncertain }}
-            />
-          ))}
-          <Text testID="guardian-edit-help" style={layout.helper}>
-            Enter the guardian's relationship to this patient.
-          </Text>
-          <AppButton
-            style={styles.primaryAction}
-            title="Save guardian"
-            color="green"
-            onPress={save}
-            isDisabled={
-              loading ||
-              uncertain ||
-              !edits.contactNo?.trim() ||
-              !edits.relationshipName?.trim()
-            }
-            testID="guardian-edit-save"
-          />
-          {canSelectPrimaryGuardian(user) && allocation && !primary ? (
-            <AppButton
-              style={layout.action}
-              title="Make primary guardian"
-              color="green"
-              isDisabled={loading || uncertain}
-              testID="guardian-edit-primary"
-              onPress={() => {
-                if (!displayedIdentityMatches()) {
-                  return;
-                }
-                Alert.alert(
-                  'Change primary guardian',
-                  `Make ${shownGuardian.firstName} ${shownGuardian.lastName} the primary guardian for this patient?`,
-                  [
-                    { text: 'Cancel', style: 'cancel' },
-                    { text: 'Confirm', onPress: setPrimary },
-                  ],
-                );
-              }}
-            />
-          ) : null}
-          <AppButton
-            style={layout.action}
-            testID="guardian-edit-back"
-            title="Back to profile"
-            color="grey"
-            onPress={() => navigation.goBack()}
-          />
+          <FormRow>
+            {field('preferredName', 'Preferred name')}
+            {field('contactNo', 'Contact number')}
+          </FormRow>
+          {field('address', 'Address')}
+          {field('tempAddress', 'Temporary address')}
+          <FormRow>
+            {field('email', 'Email')}
+            <View>
+              {field('relationshipName', "Guardian is patient's")}
+              <Text testID="guardian-edit-help" style={styles.helper}>
+                Enter the guardian's relationship to this patient.
+              </Text>
+            </View>
+          </FormRow>
         </View>
       ) : null}
-    </ScrollView>
+    </FormCard>
   );
 }
 const styles = StyleSheet.create({
-  identity: { marginBottom: 24 },
-  primaryAction: { marginTop: 4 },
+  flex: { flex: 1 },
+  status: { fontFamily: fonts.regular, fontSize: 15, color: palette.text3 },
+  error: {
+    fontFamily: fonts.semibold,
+    fontSize: 14,
+    color: palette.danger,
+    marginBottom: 12,
+  },
+  helper: {
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    color: palette.muted,
+    marginTop: -4,
+    marginBottom: 12,
+  },
+  actionButton: { minWidth: 124, marginVertical: 0 },
+  actionGap: { width: 12 },
 });
 export default EditPatientGuardianScreen;

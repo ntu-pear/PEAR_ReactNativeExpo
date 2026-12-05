@@ -21,16 +21,16 @@ jest.mock('app/auth/authStorage', () => ({
 jest.mock('app/utility/patientDraft', () => ({
   clearDraft: jest.fn().mockResolvedValue(),
 }));
-jest.mock('app/components/input-components/InputField', () => 'InputField');
+jest.mock('app/components/redesign/InputField', () => 'InputField');
 jest.mock(
-  'app/components/input-components/SensitiveInputField',
+  'app/components/redesign/SensitiveInputField',
   () => 'SensitiveInputField',
 );
 jest.mock(
-  'app/components/input-components/SelectionInputField',
+  'app/components/redesign/SelectionInputField',
   () => 'SelectionInputField',
 );
-jest.mock('app/components/AppButton', () => 'AppButton');
+jest.mock('app/components/redesign/AppButton', () => 'AppButton');
 jest.mock('app/components/ErrorMessage', () => 'ErrorMessage');
 jest.mock('app/components/LoadingWheel', () => 'LoadingWheel');
 

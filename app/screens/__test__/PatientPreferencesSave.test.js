@@ -33,7 +33,7 @@ jest.mock('native-base', () => {
   };
 });
 jest.mock('app/components/ActivityIndicator', () => () => null);
-jest.mock('app/components/input-components/InputField', () => (props) => {
+jest.mock('app/components/redesign/InputField', () => (props) => {
   const { TextInput } = require('react-native');
   return (
     <TextInput
@@ -45,13 +45,13 @@ jest.mock('app/components/input-components/InputField', () => (props) => {
   );
 });
 jest.mock(
-  'app/components/input-components/SelectionInputField',
+  'app/components/redesign/SelectionInputField',
   () => (props) => {
     const { View } = require('react-native');
     return <View {...props} />;
   },
 );
-jest.mock('app/components/AppButton', () => (props) => {
+jest.mock('app/components/redesign/AppButton', () => (props) => {
   const { TouchableOpacity } = require('react-native');
   return (
     <TouchableOpacity

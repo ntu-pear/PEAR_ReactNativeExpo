@@ -27,7 +27,7 @@ jest.mock('app/components/AppText', () => ({ children, ...props }) => {
   const { Text } = require('react-native');
   return <Text {...props}>{children}</Text>;
 });
-jest.mock('app/components/AppButton', () => (props) => {
+jest.mock('app/components/redesign/AppButton', () => (props) => {
   const { TouchableOpacity, Text } = require('react-native');
   return (
     <TouchableOpacity
@@ -39,7 +39,7 @@ jest.mock('app/components/AppButton', () => (props) => {
     </TouchableOpacity>
   );
 });
-jest.mock('app/components/input-components/InputField', () => (props) => {
+jest.mock('app/components/redesign/InputField', () => (props) => {
   const { TextInput } = require('react-native');
   return (
     <TextInput

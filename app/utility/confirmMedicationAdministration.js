@@ -136,6 +136,10 @@ export const confirmAndLogMedicationAdministration = async ({
   administrationDate = new Date(),
   onRecorded,
   isCurrent,
+  // Optional: show the "not the assigned caregiver" warning inline instead of
+  // an Alert. Called with { patientName, medName, medDosage, onContinue,
+  // onCancel }. Without it the original Alert is shown.
+  requestCaregiverConfirm,
 }) => {
   const active = isCurrent || (() => true);
   if (!active()) return;
@@ -252,6 +256,16 @@ export const confirmAndLogMedicationAdministration = async ({
     if (
       !isAssignedCaregiver({ userId, assignedTo, caregiverId, tempCaregiverId })
     ) {
+      if (typeof requestCaregiverConfirm === 'function') {
+        requestCaregiverConfirm({
+          patientName,
+          medName,
+          medDosage,
+          onContinue: finalConfirm,
+          onCancel: () => {},
+        });
+        return;
+      }
       Alert.alert(
         'Not the assigned caregiver',
         `You are not the assigned caregiver for ${

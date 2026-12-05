@@ -1,7 +1,6 @@
 // Libs
 import React, { useState, useContext, useEffect, useCallback } from 'react';
 import {
-  ImageBackground,
   ScrollView,
   KeyboardAvoidingView,
   useWindowDimensions,
@@ -38,13 +37,14 @@ import { parseSelectOptions } from 'app/utility/miscFunctions';
 import userApi from 'app/api/user';
 
 // Components
-import AppButton from 'app/components/AppButton';
+import AppButton from 'app/components/redesign/AppButton';
 import ErrorMessage from 'app/components/ErrorMessage';
 import LoadingWheel from 'app/components/LoadingWheel';
-import InputField from 'app/components/input-components/InputField';
-import SensitiveInputField from 'app/components/input-components/SensitiveInputField';
-import SelectionInputField from 'app/components/input-components/SelectionInputField';
-import colors from 'app/config/colors';
+import InputField from 'app/components/redesign/InputField';
+import SensitiveInputField from 'app/components/redesign/SensitiveInputField';
+import SelectionInputField from 'app/components/redesign/SelectionInputField';
+import LoginBackground from 'app/components/ui/LoginBackground';
+import { palette, fonts, radius, shadow, layout } from 'app/config/theme';
 
 function WelcomeScreen(props) {
   const { navigation } = props;
@@ -161,12 +161,8 @@ function WelcomeScreen(props) {
   }, []);
 
   return (
-    <ImageBackground
-      style={styles.background}
-      blurRadius={9}
-      source={require('../assets/login_background.jpg')}
-    >
-      <View style={styles.vignette} />
+    <View style={styles.background}>
+      <LoginBackground />
 
       <TouchableWithoutFeedback
         onPress={() => {
@@ -190,8 +186,8 @@ function WelcomeScreen(props) {
                   style={[
                     styles.credentialsContainer,
                     {
-                      paddingHorizontal: compact ? 24 : 40,
-                      paddingBottom: compact ? 32 : 48,
+                      paddingHorizontal: compact ? 24 : 72,
+                      paddingBottom: compact ? 32 : 56,
                     },
                   ]}
                 >
@@ -205,7 +201,7 @@ function WelcomeScreen(props) {
                       source={require('../assets/pear_v2.png')}
                       style={[
                         styles.logo,
-                        compact ? { width: 72, height: 108 } : null,
+                        compact ? { width: 64, height: 96 } : null,
                       ]}
                     />
                     <Text style={styles.tagLine}>PEAR</Text>
@@ -220,11 +216,13 @@ function WelcomeScreen(props) {
                       value={username}
                       onChangeText={setUsername}
                       onEndEditing={handleUsernameError}
+                      rounded
                       InputLeftElement={
                         <Icon
                           as={<MaterialIcons name="person" />}
                           size={5}
                           ml="5"
+                          color={palette.muted}
                         />
                       }
                     />
@@ -239,11 +237,13 @@ function WelcomeScreen(props) {
                       value={password}
                       onChangeText={setPassword}
                       onEndEditing={handlePasswordError}
+                      rounded
                       InputLeftElement={
                         <Icon
                           as={<MaterialIcons name="lock" />}
                           size={5}
                           ml="5"
+                          color={palette.muted}
                         />
                       }
                     />
@@ -256,6 +256,7 @@ function WelcomeScreen(props) {
                         title="Login"
                         color="green"
                         onPress={onPressLogin}
+                        style={styles.loginButton}
                         testID="login"
                         //isDisabled={isInputErrors} //for login button validation
                       />
@@ -280,7 +281,7 @@ function WelcomeScreen(props) {
           </KeyboardAvoidingView>
         </View>
       </TouchableWithoutFeedback>
-    </ImageBackground>
+    </View>
   );
 }
 
@@ -289,64 +290,66 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
     alignItems: 'center',
-  },
-  vignette: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.1)',
+    backgroundColor: palette.background,
   },
   overlay: {
     flex: 1,
     width: '100%',
-    backgroundColor: colors.secondary_overlay_color,
   },
   formContainer: {
     flexGrow: 1,
     justifyContent: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: 24,
     paddingVertical: 24,
   },
   buttonsContainer: {
     width: '100%',
-    paddingVertical: 8,
+    paddingTop: 8,
+    paddingBottom: 4,
   },
+  // Login card: radius 28, strong shadow, no border; same width as the
+  // Reset Password card.
   credentialsContainer: {
-    backgroundColor: colors.white,
+    backgroundColor: palette.surface,
     width: '100%',
-    maxWidth: 560,
-    paddingHorizontal: 40,
-    paddingTop: 25,
-    paddingBottom: 90,
-    borderRadius: 25,
+    maxWidth: layout.formCardMaxWidth,
+    paddingTop: 24,
+    borderRadius: radius.formCard,
+    ...shadow.strong,
   },
   logo: {
-    width: 100,
-    height: 150,
-    tintColor: colors.black,
+    width: 84,
+    height: 126,
+    tintColor: palette.text2,
   },
   logoContainer: {
     paddingHorizontal: 16,
     alignItems: 'center',
   },
   tagLine: {
-    fontWeight: 'bold',
-    marginTop: 14,
-    fontSize: 40,
-    color: colors.black,
+    fontFamily: fonts.extrabold,
+    marginTop: 16,
+    fontSize: 32,
+    letterSpacing: 1,
+    color: palette.text2,
+  },
+  loginButton: {
+    borderRadius: radius.pill,
   },
   forgotPassword: {
+    fontFamily: fonts.regular,
+    fontSize: 14,
+    color: palette.text2,
     textDecorationLine: 'underline',
     alignSelf: 'center',
-    marginTop: '3%',
+    marginTop: 16,
+    paddingVertical: 12,
   },
   inputContainer: {
     display: 'flex',
     width: '100%',
     justifyContent: 'flex-start',
-    marginBottom: '3%',
+    marginBottom: 4,
   },
 });
 
