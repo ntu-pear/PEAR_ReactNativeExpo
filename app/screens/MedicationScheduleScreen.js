@@ -15,8 +15,13 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useFocusEffect, useIsFocused } from '@react-navigation/native';
+import {
+  useFocusEffect,
+  useIsFocused,
+  useNavigation,
+} from '@react-navigation/native';
 import AuthContext from 'app/auth/context';
+import routes from 'app/navigation/routes';
 import scheduleApi from 'app/api/schedule';
 import patientApi from 'app/api/patient';
 import userApi from 'app/api/user';
@@ -35,7 +40,6 @@ import {
   medicationDoseMatches,
   medicationReadMessage,
 } from 'app/utility/medicationDoseRead';
-import { confirmAndLogMedicationAdministration } from 'app/utility/confirmMedicationAdministration';
 import {
   loadDoseNames,
   patientLabel,
@@ -57,8 +61,12 @@ const Control = ({ title, testID, disabled, onPress, style }) => (
 );
 const clock = (time) => `${time.slice(0, 2)}:${time.slice(2)}`;
 
+// View-only list of today's doses. Administering from a list that mixes
+// patients risked recording a dose for the wrong one (SP(m) 17.16, CG(m)
+// 10.04), so doses are administered from one patient's Medication page only.
 export default function MedicationScheduleScreen() {
   const { user } = useContext(AuthContext);
+  const navigation = useNavigation();
   const permitted = canRecordMedication(user);
   const owner = JSON.stringify([
     currentUserId(user),
@@ -74,7 +82,6 @@ export default function MedicationScheduleScreen() {
     rows: [],
     loading: true,
   });
-  const [busy, setBusy] = useState(false);
   const [names, setNames] = useState({ owner: null, patients: {}, staff: {} });
   const shownNames = names.owner === owner ? names : null;
   const [now, setNow] = useState(Date.now);
@@ -176,31 +183,10 @@ export default function MedicationScheduleScreen() {
   )
     return <ActivityIndicator testID="dose_loading" style={styles.message} />;
 
-  const administer = async (row) => {
-    if (busy) return;
-    const version = generation.current;
-    const isCurrent = () =>
-      currentOwner.current === owner &&
-      generation.current === version &&
-      todayAdministerDate() === day;
-    setBusy(true);
-    try {
-      await confirmAndLogMedicationAdministration({
-        user,
-        isCurrent,
-        patientID: row.PatientID,
-        patientName: patientLabel(row, shownNames),
-        medName: row.PrescriptionName,
-        medDosage: 'Not supplied by the schedule',
-        medTime: row.AdministerTime,
-        administrationDate: row.AdministerDate,
-        formatTime: clock,
-        onRecorded: () => setReload((value) => value + 1),
-      });
-    } finally {
-      setBusy(false);
-    }
-  };
+  const openPatientMedication = (row) =>
+    navigation.navigate(routes.PATIENT_MEDICATION, {
+      patientId: row.PatientID,
+    });
   return (
     <FlatList
       testID="dose_list"
@@ -227,8 +213,8 @@ export default function MedicationScheduleScreen() {
             </View>
           </View>
           <Text style={styles.note}>
-            Centre doses for today. Prescriptions and medication courses are
-            separate records.
+            View only. To administer a dose, open that patient&apos;s
+            medication page.
           </Text>
           <View style={styles.searchRow}>
             <TextInput
@@ -244,7 +230,6 @@ export default function MedicationScheduleScreen() {
             <Control
               title="Refresh doses"
               testID="dose_refresh"
-              disabled={busy}
               style={styles.refreshButton}
               onPress={() => setReload((value) => value + 1)}
             />
@@ -317,15 +302,12 @@ export default function MedicationScheduleScreen() {
                   </Text>
                 </View>
               </View>
-              {given ? null : (
-                <Control
-                  title="Administer"
-                  testID={`dose_administer_${index}`}
-                  disabled={busy || row.AdministerDate !== day}
-                  style={styles.administerButton}
-                  onPress={() => administer(row)}
-                />
-              )}
+              <Control
+                title="Open patient medication"
+                testID={`dose_open_patient_${index}`}
+                style={styles.administerButton}
+                onPress={() => openPatientMedication(row)}
+              />
             </View>
           </View>
         );

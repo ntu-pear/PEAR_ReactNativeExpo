@@ -187,9 +187,18 @@ function ActivityPreferenceScreen(props) {
   };
 
   function splitData(data) {
-    const likedItems = data.filter((item) => Number(item.isLike) === 1);
-    const neutralItems = data.filter((item) => Number(item.isLike) === 0);
-    const dislikedItems = data.filter((item) => Number(item.isLike) === -1);
+    // A to Z within each group, so an activity is easy to find (SP(m) 17.10).
+    const byTitle = (a, b) =>
+      String(a.activityTitle || '').localeCompare(
+        String(b.activityTitle || ''),
+        undefined,
+        { sensitivity: 'base' },
+      );
+    const group = (value) =>
+      data.filter((item) => Number(item.isLike) === value).sort(byTitle);
+    const likedItems = group(1);
+    const neutralItems = group(0);
+    const dislikedItems = group(-1);
     return { likedItems, neutralItems, dislikedItems };
   }
 

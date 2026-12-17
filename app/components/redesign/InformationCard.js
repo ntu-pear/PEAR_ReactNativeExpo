@@ -58,9 +58,17 @@ function InformationCard({
   unMaskedNRIC = null,
   buttonTitle = null,
 }) {
+  // The reveal is tied to the NRIC shown, not to the displayData array: that
+  // array is rebuilt whenever other profile data finishes loading, which used
+  // to re-mask the NRIC straight after a tap (SP(m) 17.04).
+  const nricKey = String(
+    (displayData || []).find((item) => item?.label === 'NRIC')?.value ?? '',
+  );
   const [revealedFor, setRevealedFor] = useState(null);
-  const masked =
-    revealedFor?.rows !== displayData || revealedFor?.nric !== unMaskedNRIC;
+  const revealRequested = revealedFor === nricKey && nricKey !== '';
+  const masked = !(revealRequested && unMaskedNRIC);
+  // Tapped before the full NRIC arrived: it is revealed once it loads.
+  const revealPending = revealRequested && !unMaskedNRIC;
 
   const itemizedData = (displayData || []).map((item) =>
     item.label === 'NRIC'
@@ -73,9 +81,7 @@ function InformationCard({
       : item,
   );
   const handleUnmaskNRIC = () => {
-    if (unMaskedNRIC) {
-      setRevealedFor(masked ? { rows: displayData, nric: unMaskedNRIC } : null);
-    }
+    setRevealedFor(revealRequested ? null : nricKey);
   };
 
   const editButton = handleOnPress ? (
@@ -152,15 +158,26 @@ function InformationCard({
               {renderValue(data)}
               {data.label === 'NRIC' && (
                 <IconButton
-                  accessibilityLabel={masked ? 'Reveal NRIC' : 'Hide NRIC'}
+                  accessibilityLabel={
+                    revealPending
+                      ? 'Loading NRIC'
+                      : masked
+                      ? 'Reveal NRIC'
+                      : 'Hide NRIC'
+                  }
                   _icon={{
                     as: MaterialCommunityIcons,
-                    name: masked ? 'eye-outline' : 'eye',
+                    name: revealPending
+                      ? 'timer-sand'
+                      : masked
+                      ? 'eye-outline'
+                      : 'eye',
                     color: palette.primaryStrong,
                     size: 5,
                   }}
                   onPress={handleUnmaskNRIC}
-                  isDisabled={!unMaskedNRIC}
+                  // Always tappable: no faint, disabled icon while loading.
+                  isDisabled={!nricKey || nricKey === '-'}
                   style={styles.nricToggle}
                   p={2}
                   ml={1}

@@ -42,6 +42,9 @@ function PatientScheduleScreen({ route }) {
   });
   const [dropdown, setDropdown] = useState(sortFilterInitialState);
   const [datetime, setDatetime] = useState(sortFilterInitialState);
+  // Show only the slots that carry a medication, to see the week's
+  // medications at a glance (SP(m) 17.11).
+  const [medicationsOnly, setMedicationsOnly] = useState(false);
 
   const refreshSchedule = useCallback(async () => {
     const requestGeneration = ++generation.current;
@@ -120,9 +123,20 @@ function PatientScheduleScreen({ route }) {
       nestedFilter: 'activities',
     },
   };
-  const scheduleWeekly = snapshot.weekly.some((day) => day.activities.length)
+  // TODO(backend/scheduler, SP(m) 17.11): Lunch is missing from every saved
+  // schedule. The app shows every slot the Scheduler returns and filters
+  // nothing out, so Lunch has to be added by the schedule generator.
+  const savedWeekly = snapshot.weekly.some((day) => day.activities.length)
     ? snapshot.weekly
     : [];
+  const scheduleWeekly = medicationsOnly
+    ? savedWeekly.map((day) => ({
+        ...day,
+        activities: day.activities.filter(
+          (activity) => activity.medications?.length,
+        ),
+      }))
+    : savedWeekly;
 
   let selectedWeek;
   try {
@@ -228,6 +242,12 @@ function PatientScheduleScreen({ route }) {
               )
             }
             hideSearchBar
+          />
+          <AppButton
+            title={medicationsOnly ? 'Show all activities' : 'Medications only'}
+            color={medicationsOnly ? 'green' : 'grey'}
+            testID="patient_schedule_medications_only"
+            onPress={() => setMedicationsOnly((on) => !on)}
           />
         </View>
       </View>

@@ -149,6 +149,9 @@ function InputField({
             backgroundColor: palette.surface,
           }}
           textAlignVertical={variant === 'multiLine' ? 'top' : 'center'}
+          // Without multiline the text stays on one line and long text
+          // scrolls out of view (SP(m) 17.20, template description).
+          multiline={variant === 'multiLine'}
           autoCapitalize="none"
           borderRadius={rounded ? radius.pill : radius.input}
           minWidth="full"

@@ -252,7 +252,17 @@ export default function ActivityTemplatesScreen() {
               onChangeText={(value) =>
                 setEditor((old) =>
                   old?.identity === identity
-                    ? { ...old, draft: { ...old.draft, [key]: value } }
+                    ? {
+                        ...old,
+                        draft: {
+                          ...old.draft,
+                          // Template names are always upper case (SP(m) 17.20).
+                          [key]:
+                            key === 'name'
+                              ? String(value).toUpperCase()
+                              : value,
+                        },
+                      }
                     : old,
                 )
               }

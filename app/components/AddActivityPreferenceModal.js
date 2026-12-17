@@ -62,7 +62,13 @@ function AddActivityPreferenceModal({
         .map((object) => ({
           label: object.activityTitle,
           value: object.centreActivityID,
-        }));
+        }))
+        // A to Z so an activity is easy to find (SP(m) 17.10).
+        .sort((a, b) =>
+          String(a.label).localeCompare(String(b.label), undefined, {
+            sensitivity: 'base',
+          }),
+        );
       setActivityList(extractedObjects);
       const initialPrefs = {};
       extractedObjects.forEach((item) => {

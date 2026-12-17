@@ -154,6 +154,10 @@ function PatientDailyHighlights() {
 
       console.log('[HIGHLIGHTS] Active highlights:', activeHighlights.length);
 
+      // TODO(backend, SP(m) 17.01 / CG(m) 10.01): Highlights are slow to show
+      // because the highlight API returns only PatientId, so the app must read
+      // every patient's record (below) just to get the name and photo. Returning
+      // name/preferred name/photo with each highlight would remove these calls.
       // Get unique patient IDs from highlights
       const uniquePatientIds = [
         ...new Set(activeHighlights.map((h) => h.PatientId)),

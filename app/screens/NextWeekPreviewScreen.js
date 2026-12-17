@@ -19,6 +19,7 @@ import colors from 'app/config/colors';
 import typography from 'app/config/typography';
 import layout from 'app/config/layout';
 import { formatDate } from 'app/utility/miscFunctions';
+import RenderErrorBoundary from 'app/components/RenderErrorBoundary';
 
 const isValidDate = (value) =>
   value instanceof Date && !Number.isNaN(value.getTime());
@@ -89,6 +90,11 @@ export default function NextWeekPreviewScreen() {
       style={layout.page}
       contentContainerStyle={layout.formContent}
       testID="next-week-preview-list"
+      // SP(m) 17.21: the app closed on "View week". Android FlatList clips
+      // off-screen rows by default (removeClippedSubviews), and a row that
+      // suddenly grows (expanded week + nested horizontal ScrollView) is a
+      // known native crash path there. Clipping is off for this short list.
+      removeClippedSubviews={false}
       data={state.data.patients}
       keyExtractor={(row) => row.id}
       ListHeaderComponent={
@@ -168,6 +174,11 @@ export default function NextWeekPreviewScreen() {
               />
             </TouchableOpacity>
             {open ? (
+              <RenderErrorBoundary
+                key={item.id}
+                style={styles.emptyDay}
+                message="This patient's week could not be shown."
+              >
               <ScrollView
                 horizontal
                 nestedScrollEnabled
@@ -184,7 +195,7 @@ export default function NextWeekPreviewScreen() {
                         day.activities.map((activity, index) => (
                           <View key={index} style={styles.cell}>
                             <Text style={styles.cellTitle}>
-                              {activity.activityTitle}
+                              {String(activity.activityTitle ?? '')}
                             </Text>
                             <Text style={styles.cellTime}>
                               {hhmm(activity.startTime)}–
@@ -195,8 +206,10 @@ export default function NextWeekPreviewScreen() {
                                 <View key={medIndex} style={styles.medRow}>
                                   <View style={styles.medHeader}>
                                     <Text style={styles.medName}>
-                                      {med.medName}
-                                      {med.medDosage ? ` ${med.medDosage}` : ''}
+                                      {String(med.medName ?? '')}
+                                      {med.medDosage
+                                        ? ` ${String(med.medDosage)}`
+                                        : ''}
                                     </Text>
                                     {hhmm(med.medTime) ? (
                                       <Text style={styles.medTime}>
@@ -206,7 +219,7 @@ export default function NextWeekPreviewScreen() {
                                   </View>
                                   {med.medNote ? (
                                     <Text style={styles.medNote}>
-                                      {med.medNote}
+                                      {String(med.medNote)}
                                     </Text>
                                   ) : null}
                                 </View>
@@ -223,6 +236,7 @@ export default function NextWeekPreviewScreen() {
                   </View>
                 ))}
               </ScrollView>
+              </RenderErrorBoundary>
             ) : null}
           </View>
         );

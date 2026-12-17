@@ -320,17 +320,27 @@ test('patient name search is server-side, preserves scope, and resets paging and
   );
 });
 
-test('supervisor course actions navigate with the selected patient and course without writing', async () => {
+test('ended courses are read-only and courses are not added from this page', async () => {
+  // meds() ends on 2026-09-05, which is in the past.
   await mount();
   await press('Synthetic A');
-  await press('Add course');
-  expect(navigation.navigate).toHaveBeenLastCalledWith(
-    expect.any(String),
-    expect.objectContaining({
-      patientId: 'Patient-A',
-      courseEditor: expect.objectContaining({ mode: 'add' }),
+  expect(
+    screen.root.findAllByProps({ testID: 'medication_add_course' }),
+  ).toHaveLength(0);
+  expect(
+    screen.root.findAllByProps({
+      testID: 'medication_edit_course_Record-Patient-A',
     }),
-  );
+  ).toHaveLength(0);
+  expect(text('Ended course: read-only.')).toBe(true);
+});
+
+test('supervisor course actions navigate with the selected patient and course without writing', async () => {
+  const ongoing = meds();
+  ongoing.data.data[0].endDateTime = null;
+  patient.listPatientMedicationsV1.mockResolvedValue(ongoing);
+  await mount();
+  await press('Synthetic A');
   await press('Edit course');
   expect(navigation.navigate).toHaveBeenLastCalledWith(
     expect.any(String),

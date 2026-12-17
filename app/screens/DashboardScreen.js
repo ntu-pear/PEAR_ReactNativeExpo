@@ -238,6 +238,23 @@ function DashboardScreen({ navigation }) {
     setOriginalScheduleWeekly({});
     setOriginalSchedule([]);
     setSchedule([]);
+    // Start the weekly schedule read now, alongside the patient (and caregiver
+    // name) reads, instead of after them: it does not depend on them, and the
+    // wait was most of the Dashboard load time (SP(m) 17.01/17.02).
+    // Only for the roles loadDashboardPatients accepts, so an unsupported
+    // account still makes no schedule request.
+    const role = String(
+      authUser?.roleName || authUser?.role || '',
+    ).toUpperCase();
+    const scheduleRequest = [
+      'SUPERVISOR',
+      'CAREGIVER',
+      'DOCTOR',
+      'GUARDIAN',
+    ].includes(role)
+      ? Promise.resolve().then(() => scheduleApi.getPatientWeeklySchedule())
+      : null;
+    scheduleRequest?.catch(() => {}); // handled when awaited in getSchedule
     try {
       let patients = await loadDashboardPatients({
         api: patientApi,
@@ -260,7 +277,7 @@ function DashboardScreen({ navigation }) {
       }
       scopePatients.current = patients;
       setPatientInfo(patients);
-      await getSchedule(patients, generation);
+      await getSchedule(patients, generation, scheduleRequest);
       if (generation !== readGeneration.current) {
         return;
       }
@@ -287,9 +304,11 @@ function DashboardScreen({ navigation }) {
   const getSchedule = async (
     tempPatientInfo = patientInfo,
     generation = readGeneration.current,
+    scheduleRequest = null,
   ) => {
     try {
-      const response = await scheduleApi.getPatientWeeklySchedule();
+      const response = await (scheduleRequest ||
+        scheduleApi.getPatientWeeklySchedule());
       if (generation !== readGeneration.current) {
         return;
       }
@@ -784,12 +803,13 @@ function DashboardScreen({ navigation }) {
             showStartDate={showStartDate()}
             onPressPatient={onClickPatientProfile}
             navigation={navigation}
-            refreshing={isLoading}
-            onRefresh={refreshSchedule}
+            // No pull-to-refresh: testers kept triggering a full reload while
+            // trying to scroll (SP(m) 17.01). The refresh button below replaces it.
             emptyComponent={emptyComponent}
           />
           <FloatingButtons
             testID="dashboard_fab"
+            onRefresh={() => refreshSchedule()}
             onTop={() => scheduleRef.current?.scrollToTop()}
             onHome={handleOnClickHome}
           />

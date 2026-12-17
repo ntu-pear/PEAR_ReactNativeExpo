@@ -4,9 +4,22 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { palette, layout, shadow } from 'app/config/theme';
 
 // Bottom-right stack: grey scroll-to-top (46) above the teal home button (56).
-function FloatingButtons({ onTop, onHome, testID = 'floating' }) {
+// Optional grey refresh button on top: used where pull-to-refresh was removed
+// because testers triggered it by accident while scrolling (SP(m) 17.01).
+function FloatingButtons({ onTop, onHome, onRefresh, testID = 'floating' }) {
   return (
     <View style={styles.wrap} pointerEvents="box-none">
+      {onRefresh ? (
+        <TouchableOpacity
+          style={[styles.small, shadow.floating]}
+          onPress={onRefresh}
+          accessibilityRole="button"
+          accessibilityLabel="Refresh"
+          testID={`${testID}_refresh`}
+        >
+          <MaterialIcons name="refresh" size={26} color={palette.white} />
+        </TouchableOpacity>
+      ) : null}
       {onTop ? (
         <TouchableOpacity
           style={[styles.small, shadow.floating]}

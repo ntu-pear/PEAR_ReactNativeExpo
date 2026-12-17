@@ -171,6 +171,17 @@ function PatientMedicationScreen(props) {
   };
   refreshMedDataRef.current = refreshMedData;
 
+  // The sort compares values as text, so a course added just now (returned in
+  // a different date format) used to land out of order (SP(m) 17.14). Store
+  // every date as ISO so text order matches date order.
+  const isoDate = (value) => {
+    if (value == null || value === '') {
+      return value ?? null;
+    }
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? value : parsed.toISOString();
+  };
+
   const parseMedicationData = (tempData) => {
     const tempMedData = [];
     tempData.forEach((item) => {
@@ -188,6 +199,9 @@ function PatientMedicationScreen(props) {
           medNote: item.instruction,
           medStartDate: item.startDateTime,
           medEndDate: item.endDateTime,
+          // Sort/filter keys only; the display keeps the server's own value.
+          medStartSort: isoDate(item.startDateTime),
+          medEndSort: isoDate(item.endDateTime),
           medRemarks: item.prescriptionRemarks,
         });
       });
@@ -485,7 +499,7 @@ function PatientMedicationScreen(props) {
               size={90}
             />
           ) : (
-            <AppText>Patient information unavailable. Pull to refresh.</AppText>
+            <AppText>Patient information unavailable. Tap Refresh.</AppText>
           )}
         </View>
         <View>
@@ -495,15 +509,17 @@ function PatientMedicationScreen(props) {
             SEARCH_OPTIONS={['Medication']}
             FIELD_MAPPING={{
               Medication: 'medName',
-              'Start Date': 'medStartDate',
-              'End Date': 'medEndDate',
+              'Start Date': 'medStartSort',
+              'End Date': 'medEndSort',
               'Medication Time': 'medTime',
             }}
+            // The first option is the default sort, and date sorts start
+            // newest first: the latest course is on top (SP(m) 17.14).
             SORT_OPTIONS={[
+              'Start Date',
               'End Date',
               'Medication',
               'Medication Time',
-              'Start Date',
             ]}
             FILTER_OPTIONS={['Medication Time', 'Start Date', 'End Date']}
             filterOptionDetails={{
@@ -544,8 +560,8 @@ function PatientMedicationScreen(props) {
           onTouchStart={() => Keyboard.dismiss()}
           onScrollBeginDrag={() => setIsScrolling(true)}
           onScrollEndDrag={() => setIsScrolling(false)}
-          onRefresh={refreshMedData}
-          refreshing={isLoading}
+          // No pull-to-refresh: testers reloaded the page by accident while
+          // scrolling (SP(m) 17.14). Use the Refresh button instead.
           style={{ flex: 1 }}
           ListEmptyComponent={() =>
             noDataMessage(
@@ -629,7 +645,18 @@ function PatientMedicationScreen(props) {
           />
         </View>
       )}
-      <View style={styles.addBtn}>
+      <View style={[styles.addBtn, styles.buttonRow]}>
+        <AddButton
+          title="Refresh"
+          iconName="refresh"
+          testID="patient_medication_refresh"
+          containerStyle={{ flex: 0, marginTop: 0, marginRight: 16 }}
+          onPress={refreshMedData}
+        />
+        {/* TODO(backend, SP(m) 17.14): adding a drug that the patient had in an
+            ENDED course (e.g. paracetamol) is rejected as "existing medication".
+            The duplicate check is in the Medication service, not the app: it
+            should only compare against courses that overlap the new dates. */}
         <AddButton
           title="Add Medication"
           testID="patient_medication_add"
@@ -670,6 +697,7 @@ const styles = StyleSheet.create({
     borderBottomColor: '#ccc',
   },
   addBtn: { paddingVertical: 8 },
+  buttonRow: { flexDirection: 'row', justifyContent: 'center' },
 });
 
 export default PatientMedicationScreen;

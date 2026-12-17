@@ -81,12 +81,20 @@ export default function ActivityWideAdhocPreviewScreen() {
   }
   let preview = null;
   let patients = [];
+  // With no activity chosen, every activity of the day is listed with its
+  // patients, so the page can be read without selecting anything (SP(m) 17.17).
+  let overview = [];
   let previewError = '';
   if (rows) {
     try {
       preview = previewActivities(rows, date);
       if (selected) {
         patients = affectedPatients(preview, selected);
+      } else {
+        overview = preview.activities.map((title) => ({
+          title,
+          patients: affectedPatients(preview, title),
+        }));
       }
     } catch (err) {
       previewError = err.message;
@@ -100,8 +108,8 @@ export default function ActivityWideAdhocPreviewScreen() {
     >
       <Text style={styles.heading}>Patients scheduled for an activity</Text>
       <Text style={styles.meta}>
-        Choose a day and an activity to see which patients are scheduled for it.
-        Dates use Singapore time.
+        Every activity for the day is listed with its patients. Choose an
+        activity to see only that one. Dates use Singapore time.
       </Text>
       <View style={styles.dates}>
         {dates.map((value, index) => (
@@ -163,6 +171,29 @@ export default function ActivityWideAdhocPreviewScreen() {
             ))}
           </View>
         </>
+      ) : null}
+      {!selected && preview && !previewError ? (
+        overview.length ? (
+          overview.map((group) => (
+            <View key={group.title} testID={`adhoc_overview_${group.title}`}>
+              <Text style={styles.subheading}>
+                {group.title}: {group.patients.length}{' '}
+                {group.patients.length === 1 ? 'patient' : 'patients'}
+              </Text>
+              <View style={styles.list}>
+                {group.patients.map((patient) => (
+                  <Text key={String(patient.id)} style={styles.listRow}>
+                    {patient.name}
+                  </Text>
+                ))}
+              </View>
+            </View>
+          ))
+        ) : (
+          <Text style={styles.subheading}>
+            No activities are scheduled on {date}.
+          </Text>
+        )
       ) : null}
       <Text style={styles.notice}>
         Activity-wide changes are not available yet. This preview does not

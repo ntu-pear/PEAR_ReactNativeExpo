@@ -139,12 +139,15 @@ const MedicationItem = ({
               </Text>
             </View>
           ) : null}
-          {medEndDate ? (
+          {/* Always show the end date; a course without one is ongoing (SP(m) 17.14). */}
+          {medStartDate || medEndDate ? (
             <View style={{ flexDirection: 'row', marginLeft: 20 }}>
               <Text>
                 <Text style={[styles.medText, styles.bold]}>End Date: </Text>
                 <Text style={[styles.medText]}>
-                  {formatDateTime(new Date(medEndDate), true)}
+                  {medEndDate
+                    ? formatDateTime(new Date(medEndDate), true)
+                    : 'Ongoing'}
                 </Text>
               </Text>
             </View>

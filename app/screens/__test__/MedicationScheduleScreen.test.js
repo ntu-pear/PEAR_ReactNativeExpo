@@ -12,7 +12,9 @@ import {
 } from 'app/utility/medicationDoseRead';
 
 let mockFocused = true;
+const mockNavigate = jest.fn();
 jest.mock('@react-navigation/native', () => ({
+  useNavigation: () => ({ navigate: mockNavigate }),
   useIsFocused: () => mockFocused,
   useFocusEffect: (cb) =>
     require('react').useEffect(
@@ -102,19 +104,17 @@ test.each(['SUPERVISOR', 'CAREGIVER'])(
     expect(scheduleApi.getMedicationScheduleV1).toHaveBeenCalledTimes(1);
   },
 );
-test('administer uses returned slot identity and date; refresh follows accepted recording', async () => {
+test('list is view-only: no administer control, row opens that patient medication page', async () => {
   await mount('CAREGIVER');
-  await press('dose_administer_0');
-  const args = confirmAndLogMedicationAdministration.mock.calls[0][0];
-  expect(args).toMatchObject({
-    patientID: 7,
-    medName: row.PrescriptionName,
-    medTime: '0930',
-    administrationDate: '2026-10-18',
+  expect(
+    screen.root.findAllByProps({ testID: 'dose_administer_0' }),
+  ).toHaveLength(0);
+  await press('dose_open_patient_0');
+  expect(mockNavigate).toHaveBeenCalledWith('PatientMedication', {
+    patientId: 7,
   });
+  expect(confirmAndLogMedicationAdministration).not.toHaveBeenCalled();
   expect(scheduleApi.getMedicationScheduleV1).toHaveBeenCalledTimes(1);
-  await act(async () => args.onRecorded());
-  expect(scheduleApi.getMedicationScheduleV1).toHaveBeenCalledTimes(2);
 });
 test('given dose preserves actual actor/time and has no administer control', async () => {
   scheduleApi.getMedicationScheduleV1.mockResolvedValue({
@@ -136,16 +136,15 @@ test('given dose preserves actual actor/time and has no administer control', asy
     screen.root.findAllByProps({ testID: 'dose_administer_0' }),
   ).toHaveLength(0);
 });
-test('yesterday dose cannot be administered today', async () => {
+test('yesterday dose has no administer control', async () => {
   scheduleApi.getMedicationScheduleV1.mockResolvedValue({
     ok: true,
     data: [{ ...row, AdministerDate: '2026-10-17' }],
   });
   await mount();
   expect(
-    screen.root.findAllByProps({ testID: 'dose_administer_0' })[0].props
-      .disabled,
-  ).toBe(true);
+    screen.root.findAllByProps({ testID: 'dose_administer_0' }),
+  ).toHaveLength(0);
 });
 test('known empty object is an empty day; malformed payload is an error, not empty', async () => {
   scheduleApi.getMedicationScheduleV1.mockResolvedValue({
@@ -211,21 +210,6 @@ test('ambiguous, invalid dates/status/patient/time fail closed', () => {
   }
 });
 
-test('pending confirmation is invalidated by unmount or account change', async () => {
-  await mount();
-  await press('dose_administer_0');
-  const args = confirmAndLogMedicationAdministration.mock.calls[0][0];
-  expect(args.isCurrent()).toBe(true);
-  await act(async () => screen.update(view('CAREGIVER', 'Actor-B')));
-  expect(args.isCurrent()).toBe(false);
-  await press('dose_administer_0');
-  const next = confirmAndLogMedicationAdministration.mock.calls[1][0];
-  expect(next.isCurrent()).toBe(true);
-  act(() => screen.unmount());
-  screen = null;
-  expect(next.isCurrent()).toBe(false);
-});
-
 test('search uses supplied fields case-insensitively without extra requests', async () => {
   scheduleApi.getMedicationScheduleV1.mockResolvedValue({
     ok: true,
@@ -288,12 +272,9 @@ test('status becomes late after its Singapore slot without refetching; given sta
   expect(scheduleApi.getMedicationScheduleV1).toHaveBeenCalledTimes(1);
 });
 
-test('centre midnight invalidates confirmation, hides old rows and fetches the new day once', async () => {
+test('centre midnight hides old rows and fetches the new day once', async () => {
   jest.setSystemTime(new Date('2026-10-18T23:59:50+08:00'));
   await mount();
-  await press('dose_administer_0');
-  const args = confirmAndLogMedicationAdministration.mock.calls[0][0];
-  expect(args.isCurrent()).toBe(true);
   let resolve;
   scheduleApi.getMedicationScheduleV1.mockImplementationOnce(
     () =>
@@ -302,7 +283,6 @@ test('centre midnight invalidates confirmation, hides old rows and fetches the n
       }),
   );
   await act(async () => jest.advanceTimersByTime(15000));
-  expect(args.isCurrent()).toBe(false);
   expect(rendered()).not.toContain('Patient 7');
   expect(
     screen.root.findAllByProps({ testID: 'dose_loading' }).length,
@@ -375,8 +355,8 @@ test('doses show patient and caregiver names once looked up, and search matches 
   );
   expect(rendered()).toContain('SYNTHETIC PATIENT');
   expect(rendered()).not.toContain('Patient 8');
-  await press('dose_administer_0');
-  expect(
-    confirmAndLogMedicationAdministration.mock.calls[0][0].patientName,
-  ).toBe('SYNTHETIC PATIENT');
+  await press('dose_open_patient_0');
+  expect(mockNavigate).toHaveBeenCalledWith('PatientMedication', {
+    patientId: 7,
+  });
 });

@@ -140,6 +140,9 @@ function InputField({
           testID={`${testID}_input`}
           borderColor={!error.errorMsg ? colors.grey_lighter : colors.red}
           textAlignVertical={variant === 'multiLine' ? 'top' : 'center'}
+          // Without multiline, long text stays on one line and scrolls out of
+          // view (SP(m) 17.20, template description).
+          multiline={variant === 'multiLine'}
           autoCapitalize="none"
           borderRadius="25"
           minWidth="full"

@@ -100,11 +100,15 @@ export default function PatientAdhocScreen({ route }) {
           {rows.length > 50 ? `, page ${page + 1}` : ''}
         </Text>
       ) : null}
-      {rows.slice(page * 50, (page + 1) * 50).map((row) => (
+      {/* The raw id is the centre-wide ad hoc record number, which read as a
+          meaningless number to testers (SP(m) 17.13). Show a per-patient
+          position instead and keep the record id as a labelled reference. */}
+      {rows.slice(page * 50, (page + 1) * 50).map((row, index) => (
         <View key={String(row.id)} style={styles.card}>
           <Text style={styles.name}>
-            Request {row.id}: {row.status}
+            Request {page * 50 + index + 1} of {rows.length}: {row.status}
           </Text>
+          <Text style={styles.detail}>Centre record ID: {row.id}</Text>
           <Text style={styles.detail}>
             {label(row.old_centre_activity_id)} to{' '}
             {label(row.new_centre_activity_id)}

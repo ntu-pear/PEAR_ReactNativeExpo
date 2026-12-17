@@ -312,6 +312,9 @@ function PatientsScreen({ navigation }) {
 
   // Scrollview ref used to programmatically scroll to top of list
   const patientListRef = useRef(null);
+  // Bumped on every list refresh, so late caregiver names from an older read
+  // never overwrite a newer list.
+  const patientReadGeneration = useRef(0);
 
   // Patient data related states
   const [isLoading, setIsLoading] = useState(true);
@@ -479,19 +482,10 @@ function PatientsScreen({ navigation }) {
 
     const normalizedPage = pageArray.map(normalizePatientV1);
 
-    // --- Fetch allocation data + staff names to enrich patients ---
-    let allocFiltered = normalizedPage;
-    try {
-      if (viewMode === 'allPatients') {
-        allocFiltered = await enrichPatientsWithStaffNames({
-          patients: normalizedPage,
-          patientApi,
-          userApi,
-        });
-      }
-    } catch (err) {
-      // Fallback: continue with normalizedPage without enrichment
-    }
+    // Caregiver names (allocation + staff lookups) are no longer awaited here:
+    // the list is shown first and the names are filled in afterwards by
+    // refreshPatientData (SP(m) 17.02/17.03: All Patients took long to load).
+    const allocFiltered = normalizedPage;
 
     // Check if there are more pages
     const totalPages = body.totalPages ?? body.total_pages ?? null;
@@ -534,7 +528,7 @@ function PatientsScreen({ navigation }) {
 
     setIsError(false);
     setStatusCode(200);
-    return { status: 200, ok: true };
+    return { status: 200, ok: true, patients: filtered };
   };
 
   // Load more patients when user scrolls to bottom (client-side pagination)
@@ -570,13 +564,17 @@ function PatientsScreen({ navigation }) {
 
   // Set screen to loading wheel when retrieving patient list from backend
   const refreshPatientData = (tempPatientStatus = patientStatus) => {
+    const read = ++patientReadGeneration.current;
+    const mode = viewMode;
     setIsLoading(true);
     setCurrentPage(0);
     setHasMorePages(true);
     const run = async () => {
+      let shown = null;
       try {
-        await getListOfPatients(tempPatientStatus, 0, false);
-        if (ENABLE_OLD_COUNTS && viewMode === 'allPatients') {
+        const result = await getListOfPatients(tempPatientStatus, 0, false);
+        shown = result?.ok ? result.patients : null;
+        if (ENABLE_OLD_COUNTS && mode === 'allPatients') {
           await getPatientCountInfo(tempPatientStatus);
         }
       } catch (error) {
@@ -587,6 +585,30 @@ function PatientsScreen({ navigation }) {
       } finally {
         setIsLoading(false);
         setIsDataInitialized(true);
+      }
+      // The list is already on screen; now fill in caregiver names.
+      if (mode !== 'allPatients' || !shown?.length) {
+        return;
+      }
+      try {
+        const named = await enrichPatientsWithStaffNames({
+          patients: shown,
+          patientApi,
+          userApi,
+        });
+        if (read !== patientReadGeneration.current) {
+          return; // a newer refresh or view switch replaced this list
+        }
+        setOriginalListOfPatients([...named]);
+        setListOfPatients([...named]);
+        updateCaregiverFilterOptions({
+          patientList: named,
+          tempPatientStatus,
+        });
+        // Re-apply the current search, sort and filter to the named list.
+        setIsDataInitialized(true);
+      } catch {
+        // Keep showing the patients without caregiver names.
       }
     };
     run();

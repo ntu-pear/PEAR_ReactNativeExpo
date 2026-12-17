@@ -609,7 +609,10 @@ function PatientProfileScreen(props) {
                 primaryId == null
                   ? null
                   : String(guardian.guardianID) === primaryId,
-            }));
+            }))
+            // Primary guardian is always shown first, as Guardian 1, for
+            // every patient (SP(m) 17.07). The sort is stable otherwise.
+            .sort((a, b) => (b.isPrimary === true) - (a.isPrimary === true));
           const structured = {
             guardian: guardians[0],
             additionalGuardian: guardians[1] ?? null,
@@ -785,7 +788,15 @@ function PatientProfileScreen(props) {
             {meta.title}
           </Text>
         </View>
-        <View style={styles.tiles}>{children}</View>
+        {/* Tiles in A to Z order within each section, so a tile such as
+            Doctor's Note or Schedule is easy to find (SP(m) 17.04/17.09/17.11). */}
+        <View style={styles.tiles}>
+          {children
+            .filter(Boolean)
+            .sort((a, b) =>
+              String(a.props.text).localeCompare(String(b.props.text)),
+            )}
+        </View>
       </View>
     );
   };

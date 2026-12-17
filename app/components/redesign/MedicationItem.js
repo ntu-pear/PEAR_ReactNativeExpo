@@ -132,10 +132,13 @@ const MedicationItem = ({
                   formatDateTime(new Date(medStartDate), true),
                 )
               : null}
-            {medEndDate
+            {/* A course without an end date is ongoing (SP(m) 17.14). */}
+            {medStartDate || medEndDate
               ? detailRow(
                   'End Date',
-                  formatDateTime(new Date(medEndDate), true),
+                  medEndDate
+                    ? formatDateTime(new Date(medEndDate), true)
+                    : 'Ongoing',
                 )
               : null}
           </View>

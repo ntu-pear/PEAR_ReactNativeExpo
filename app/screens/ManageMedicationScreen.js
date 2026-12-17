@@ -25,6 +25,12 @@ import {
   responseRows,
   filterMedicationHistory,
 } from 'app/utility/medicationHistory';
+import { centreDay } from 'app/utility/centreClock';
+
+// A course whose end date is before today (Singapore) is a past record.
+const isEndedCourse = (record) =>
+  !!record.endDateTime &&
+  String(record.endDateTime).slice(0, 10) < centreDay();
 
 const Control = ({ title, disabled = false, onPress, testID }) => (
   <TouchableOpacity
@@ -334,12 +340,9 @@ export default function ManageMedicationScreen({ navigation }) {
       {selected && (
         <View testID="medication_record_panel">
           <Text style={styles.title}>{selected.name}</Text>
+          {/* No "Add course" here: courses are added from the patient's own
+              Medication page only, so there is one place to add (SP(m) 17.15). */}
           <View style={styles.row}>
-            <Control
-              title="Add course"
-              testID="medication_add_course"
-              onPress={() => openCourses('add')}
-            />
             <Control
               title="Manage patient courses"
               testID="medication_manage_courses"
@@ -413,11 +416,18 @@ export default function ManageMedicationScreen({ navigation }) {
                     : 'Ongoing'}
                 </Text>
                 <Text>Remarks: {record.prescriptionRemarks || 'None'}</Text>
-                <Control
-                  title="Edit course"
-                  testID={`medication_edit_course_${record.medicationID}`}
-                  onPress={() => openCourses('edit', record.medicationID)}
-                />
+                {/* Past (ended) courses are read-only (SP(m) 17.15). */}
+                {isEndedCourse(record) ? (
+                  <Text testID={`medication_ended_${record.medicationID}`}>
+                    Ended course: read-only.
+                  </Text>
+                ) : (
+                  <Control
+                    title="Edit course"
+                    testID={`medication_edit_course_${record.medicationID}`}
+                    onPress={() => openCourses('edit', record.medicationID)}
+                  />
+                )}
               </View>
             ))}
           <View style={styles.row}>
