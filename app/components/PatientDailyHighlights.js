@@ -62,6 +62,8 @@ function PatientDailyHighlights() {
 
   // searchValue for SearchBar, filterValue for DropDownPicker
   const [searchValue, setSearchValue] = useState('');
+  // Closed height of the search/filter row; the list sits just below it.
+  const [filterRowHeight, setFilterRowHeight] = useState(null);
   const [filterValue, setFilterValue] = useState('All');
 
   // new API v1 type values
@@ -442,7 +444,19 @@ function PatientDailyHighlights() {
                 <MaterialIcons name="close" size={22} color={palette.text2} />
               </Pressable>
             </View>
-            <View style={styles.searchBarDropDownView}>
+            {/* The filter row floats over the list so opening the type dropdown
+                overlays the highlights instead of pushing them down. The menu
+                stays inside the row's own bounds, so it is still tappable on
+                Android. */}
+            <View style={styles.body}>
+            <View
+              style={styles.searchBarDropDownView}
+              onLayout={(e) => {
+                // Keep the closed height: an open menu makes the row taller.
+                const h = Math.round(e.nativeEvent.layout.height);
+                setFilterRowHeight((prev) => (prev ? Math.min(prev, h) : h));
+              }}
+            >
               <View style={[styles.flex, styles.search]}>
                 <MaterialIcons name="search" size={20} color={palette.muted} />
                 <TextInput
@@ -477,7 +491,7 @@ function PatientDailyHighlights() {
             </View>
             <FlatList
               w="100%"
-              style={styles.list}
+              style={[styles.list, { marginTop: (filterRowHeight || 60) + 20 }]}
               contentContainerStyle={styles.listContent}
               showsVerticalScrollIndicator={true}
               data={filteredData}
@@ -493,6 +507,7 @@ function PatientDailyHighlights() {
               initialNumToRender={10}
               scrollEnabled={true}
             />
+            </View>
           </Pressable>
         </Pressable>
       </Modal>
@@ -538,12 +553,16 @@ const styles = StyleSheet.create({
     color: palette.text3,
     marginTop: 8,
   },
+  body: { flex: 1, marginTop: 20 },
   searchBarDropDownView: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
     flexDirection: 'row',
     alignItems: 'flex-start',
-    width: '100%',
-    marginTop: 20,
-    zIndex: 1,
+    zIndex: 10,
+    elevation: 10,
   },
   flex: { flex: 1 },
   flexGap: { width: 12 },
@@ -565,7 +584,6 @@ const styles = StyleSheet.create({
   typeSelect: { marginBottom: 0 },
   list: {
     flex: 1,
-    marginTop: 20,
     borderRadius: radius.card,
     backgroundColor: palette.background,
   },
